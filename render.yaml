@@ -1,0 +1,15 @@
+# Render Blueprint: auf render.com New > Blueprint, dieses Repo wählen.
+# Jeder Push auf main baut den Server automatisch neu.
+services:
+  - type: web
+    name: kistenkrieg
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"

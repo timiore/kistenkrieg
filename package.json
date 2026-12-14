@@ -1,0 +1,12 @@
+{
+  "name": "kistenkrieg",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Koop-Panzerspiel fürs Handy, online zu zweit",
+  "scripts": {
+    "start": "node server/server.js"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": { "ws": "^8.18.0" }
+}
