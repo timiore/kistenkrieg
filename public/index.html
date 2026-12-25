@@ -154,7 +154,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
       <input type="range" id="sens" min="1" max="10" step="1">
       <span class="ends"><span>ruhig und genau</span><span>schnell und direkt</span></span>
     </label>
-    <p class="note">Ruhig: Panzer und Turm drehen langsamer, volle Fahrt erst bei weitem Daumenweg. Direkt: schon kleine Bewegungen reichen.</p>
+    <p class="note">Ruhig: der Panzer dreht langsamer, volle Fahrt erst bei weitem Daumenweg. Direkt: schon kleine Bewegungen reichen.</p>
+    <label class="sl">Zielen <b id="asensV"></b>
+      <input type="range" id="asens" min="1" max="10" step="1">
+      <span class="ends"><span>ruhig und genau</span><span>schnell und direkt</span></span>
+    </label>
+    <p class="note">Wie schnell der Turm dem Ziel-Stick folgt und wie wenig Daumenweg er braucht.</p>
+    <label class="chk"><input type="checkbox" id="assist"> Zielhilfe: Turm rastet leicht auf Gegner in Zielrichtung ein</label>
     <label class="sl">Deckkraft der Knöpfe <b id="alphaV"></b>
       <input type="range" id="alpha" min="15" max="90" step="5">
     </label>
@@ -302,7 +308,7 @@ const TYPES={
 };
 const PCOL=['#63d65a','#4aa8ff'];
 const MAG=3,RELOAD=2.2;
-let SET={sens:5,alpha:.45,autofire:false,espd:.4};try{Object.assign(SET,JSON.parse(localStorage.getItem('kk_set')||'{}'))}catch(e){}
+let SET={sens:5,asens:5,assist:true,alpha:.45,autofire:false,espd:.4};try{Object.assign(SET,JSON.parse(localStorage.getItem('kk_set')||'{}'))}catch(e){}
 const PICK={shield:{c:'#5fb8ff',t:'Schild'},triple:{c:'#ffcf3a',t:'Dreifach'},turbo:{c:'#ff7a3a',t:'Turbo'},repair:{c:'#6bd66b',t:'Repariert'},life:{c:'#ff5a7a',t:'+1 Leben'},bomb:{c:'#ffffff',t:'Blitz!'}};
 const PICKBAG=['shield','shield','shield','triple','triple','turbo','turbo','life','life','bomb'];
 
@@ -476,10 +482,10 @@ function updPlayer(p,dt){
   const mv=Math.hypot(p.x-ox,p.y-oy);p.tread+=mv;
   p.dustT-=dt;if(mv>0&&p.dustT<=0){p.dustT=.07;parts.push({k:'smoke',x:p.x-Math.cos(p.ang)*p.r,y:p.y-Math.sin(p.ang)*p.r,vx:rnd(-.2,.2),vy:rnd(-.2,.2),life:.4,max:.4,s:.1,c:'#e7d6a6'})}
  }
- const ref=inp.aa?Math.atan2(inp.ay,inp.ax):p.aimHold!==undefined?p.aimHold:p.ang;let aim=ref,bestA=inp.aa||p.aimHold!==undefined?.14:.45;
+ const ref=inp.aa?Math.atan2(inp.ay,inp.ax):p.aimHold!==undefined?p.aimHold:p.ang;const asn=inp.asens||SET.asens,ast=inp.assist!==undefined?inp.assist:SET.assist;let aim=ref,bestA=!ast?0:inp.aa||p.aimHold!==undefined?.14:.45;
  for(const e of tanks){if(e.team!=='e'||!e.alive)continue;const d=Math.hypot(e.x-p.x,e.y-p.y);if(d>10)continue;const a=Math.atan2(e.y-p.y,e.x-p.x),df=Math.abs(angDiff(a,ref));if(df<bestA&&los(p.x,p.y,e.x,e.y)){bestA=df;aim=a}}
  if(inp.aa)p.aimHold=Math.atan2(inp.ay,inp.ax);
- p.tur=turnTo(p.tur,aim,(7+(inp.sens||SET.sens)*.9)*dt);
+ p.tur=turnTo(p.tur,aim,(2.5+asn*1.55)*dt);
  p.cd-=dt;
  const rs=p.turbo>0?1.5:1,loc=!(net&&net.live)||p.pi===me();
  if(p.ammo<=0){p.rl+=dt*rs;if(p.rl>=RELOAD){p.ammo=MAG;p.rl=0;if(loc)_sfxPlay('reload')}}
@@ -634,7 +640,7 @@ function getInput(i){
  if(net&&net.live){if(i!==me())return remoteIn;i=0}
  let mx=0,my=0,f=pads[i].fire.id!==null,ax=0,ay=0,aa=false;
  const mv=stickVec(i,'move'),av=stickVec(i,'aim');
- if(av){const m=Math.hypot(av[0],av[1]);if(m>.25){aa=true;ax=av[0]/m;ay=av[1]/m;if(SET.autofire&&m>.85)f=true}}
+ if(av){const m=Math.hypot(av[0],av[1]);if(m>.34-SET.asens*.022){aa=true;ax=av[0]/m;ay=av[1]/m;if(SET.autofire&&m>.85)f=true}}
  else{const kx=(keys.has(i?'Numpad6':'KeyL')?1:0)-(keys.has(i?'Numpad4':'KeyJ')?1:0),ky=(keys.has(i?'Numpad5':'KeyK')?1:0)-(keys.has(i?'Numpad8':'KeyI')?1:0);if(kx||ky){aa=true;ax=kx;ay=ky}}
  if(mv){let vx=mv[0],vy=mv[1];const m=Math.hypot(vx,vy),dz=.1;
   if(m<dz){vx=vy=0}else{const g=.55+SET.sens*.17,o=Math.min(1,(m-dz)/(1-dz)*g)**(1.6-SET.sens*.09);vx=vx/m*o;vy=vy/m*o}mx=vx;my=vy}
@@ -643,7 +649,7 @@ function getInput(i){
   else k('ArrowLeft','ArrowRight','ArrowUp','ArrowDown')}
  if(i===0&&(keys.has('Space')||keys.has('KeyF')||(padMode()===1&&keys.has('Enter'))))f=true;
  if(i===1&&(keys.has('Enter')||keys.has('KeyL')||keys.has('Numpad0')))f=true;
- return{mx,my,fire:f,sens:SET.sens,ax,ay,aa};
+ return{mx,my,fire:f,sens:SET.sens,ax,ay,aa,asens:SET.asens,assist:SET.assist};
 }
 function hudHit(x,y){if(y>HUD)return null;if(x<54)return'pause';if(x>W-54)return'mute';return null}
 cv.addEventListener('pointerdown',e=>{
@@ -920,10 +926,12 @@ $('code').addEventListener('keydown',e=>{if(e.key==='Enter')$('bJoin').click()})
 $('bBack').onclick=()=>{leave();ov('menu')};
 $('bShare').onclick=shareCode;
 let statsFrom='menu',setFrom='menu';
-function showSet(from){setFrom=from;$('sens').value=SET.sens;$('sensV').textContent=SET.sens;
+function showSet(from){setFrom=from;$('sens').value=SET.sens;$('sensV').textContent=SET.sens;$('asens').value=SET.asens;$('asensV').textContent=SET.asens;$('assist').checked=!!SET.assist;
  $('alpha').value=Math.round(SET.alpha*100);$('alphaV').textContent=Math.round(SET.alpha*100)+' %';$('autofire').checked=!!SET.autofire;
  $('espd').value=Math.round(SET.espd*100);$('espdV').textContent=Math.round(SET.espd*100)+' %';ov('settings')}
 $('alpha').oninput=e=>{SET.alpha=e.target.value/100;$('alphaV').textContent=e.target.value+' %';saveSet()};
+$('asens').oninput=e=>{SET.asens=+e.target.value;$('asensV').textContent=SET.asens;saveSet()};
+$('assist').onchange=e=>{SET.assist=e.target.checked;saveSet()};
 $('autofire').onchange=e=>{SET.autofire=e.target.checked;saveSet()};
 $('espd').oninput=e=>{SET.espd=e.target.value/100;$('espdV').textContent=e.target.value+' %';saveSet()};
 function edHint(){$('edHint').textContent=edit&&edit.sel?`${CNAME[edit.sel[1]]}${edit.kind==='duo'?(edit.sel[0]?' (Blau)':' (Grün)'):''} ausgewählt: ziehen zum Verschieben, Größe mit den Knöpfen.`:'Ziehe die Knöpfe an ihren Platz. Tippe einen an, um seine Größe zu ändern.'}
@@ -1146,7 +1154,7 @@ function peerOn(){netBanner('');
 }
 function onPeer(m){
  if(net.role==='host'){
-  if(m.i){const c=v=>Math.max(-1.3,Math.min(1.3,+v||0));remoteIn={mx:c(m.i[0]),my:c(m.i[1]),fire:!!m.i[2],sens:Math.max(1,Math.min(10,+m.i[3]||5)),ax:c(m.i[4]),ay:c(m.i[5]),aa:!!m.i[6]}}
+  if(m.i){const c=v=>Math.max(-1.3,Math.min(1.3,+v||0));remoteIn={mx:c(m.i[0]),my:c(m.i[1]),fire:!!m.i[2],sens:Math.max(1,Math.min(10,+m.i[3]||5)),ax:c(m.i[4]),ay:c(m.i[5]),aa:!!m.i[6],asens:Math.max(1,Math.min(10,+m.i[7]||5)),assist:m.i[8]!==0}}
   if(m.c==='name'){pnames[1]=String(m.n||'').slice(0,12)||'Blau'}if(m.c==='pause')pause();if(m.c==='resume')resume();if(m.c==='again'&&state==='over')newGame(2);
  }else if(m.s)gotSnap(m.s);
 }
@@ -1191,7 +1199,7 @@ function guestTick(dt){
  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.92;p.vy*=.92;p.life-=dt}
  parts=parts.filter(p=>p.life>0);
  const now=performance.now();
- if(state==='play'&&now-lastInT>33){const i=getInput(1),a=JSON.stringify([i.mx,i.my,i.fire?1:0,SET.sens,i.ax,i.ay,i.aa?1:0],r2);if(a!==lastIn||now-lastInT>150){send({i:JSON.parse(a)});lastIn=a;lastInT=now}}
+ if(state==='play'&&now-lastInT>33){const i=getInput(1),a=JSON.stringify([i.mx,i.my,i.fire?1:0,SET.sens,i.ax,i.ay,i.aa?1:0,SET.asens,SET.assist?1:0],r2);if(a!==lastIn||now-lastInT>150){send({i:JSON.parse(a)});lastIn=a;lastInT=now}}
  if(!snaps.length)return;
  const rt=now-clockOff-110;let a=snaps[0],b=null;
  for(let i=snaps.length-1;i>=0;i--)if(snaps[i].ts<=rt){a=snaps[i];b=snaps[i+1]||null;break}
