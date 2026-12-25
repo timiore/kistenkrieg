@@ -8,6 +8,10 @@ Koop-Panzerspiel fürs Handy. Zu zweit gegen Wellen von Feindpanzern in Arenen a
 3. **Link schicken** an deinen Bruder. Er öffnet den Link und tippt **Beitreten** (oder gibt den Code von Hand ein).
 4. Sobald er drin ist, geht es los. Wer erstellt hat, fährt Grün, wer beitritt, fährt Blau.
 
+**Abpraller:** Kugeln prallen an Stahlwänden und am Rand ab, deine bis zu zweimal, die der Gegner einmal. Die gestrichelte Ziellinie zeigt die Bahn samt Abprall. Ein Abschuss über die Bande gibt 50 Bonuspunkte. Vorsicht: Die eigene Kugel kann dich nach einem Abprall selbst treffen, den Mitspieler nicht. Holzkisten schlucken die Kugel und gehen kaputt.
+
+**Statistik:** Jedes Handy speichert deine Spiele dauerhaft (im Browser), auch online. Im Menü unter *Statistik* stehen Highscore, bestes Level, Durchschnitt, Treffsicherheit, Abschüsse pro Tod, Abpraller-Anteil, beste Serie, Bosse, Spielzeit, Abschüsse nach Gegnertyp, Lieblings-Extras, der Verlauf der letzten Spiele und das Duell der Brüder (wer im Koop-Spiel mehr Punkte holt). Dort trägst du auch deinen Namen ein, der dann über deinem Panzer steht.
+
 Pause gilt für beide. Bricht die Verbindung kurz ab, verbindet sich das Spiel von selbst neu.
 
 Der Gratis-Server von Render schläft nach etwa 15 Minuten ohne Spieler ein. Der erste Aufruf danach braucht bis zu einer Minute, das Spiel zeigt dann „Server wird geweckt“.
