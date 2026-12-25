@@ -66,6 +66,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .sl{display:block;text-align:left;margin:14px 0 6px;font-size:15px}
 .sl b{font-family:Bungee,Impact,sans-serif;font-weight:400;color:#ffe7a8;margin-left:6px}
 .sl input{width:100%;height:44px;accent-color:#e0483a}
+.chk{display:flex;gap:10px;align-items:center;text-align:left;font-size:14px;margin:8px 0;min-height:44px}
+.chk input{width:22px;height:22px;accent-color:#e0483a}
+.h3{font:16px Bungee,Impact,sans-serif;font-weight:400;color:var(--sand);margin:12px 0 2px}
+#edit{position:fixed;top:4px;left:50%;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;background:rgba(20,24,14,.9);padding:5px 8px;border-radius:12px;max-width:96vw;z-index:5;border:2px solid #5a6150}
+#edit span{font-size:12px;flex-basis:100%;text-align:center}
+#edit button{padding:6px 12px;font-size:12px;margin:0}
 .ends{display:flex;justify-content:space-between;font-size:12.5px;opacity:.75}
 #net{position:fixed;left:50%;top:44px;transform:translateX(-50%);background:#e0483a;color:#fff;font:600 14px Rubik,sans-serif;padding:6px 14px;border-radius:10px;pointer-events:none;max-width:90vw;text-align:center}
 #rot{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:var(--bg);font-family:Bungee,Impact,sans-serif;font-size:24px;text-align:center;padding:30px;color:var(--sand)}
@@ -90,7 +96,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
     </div>
     <div class="btns" style="margin-top:0"><button id="bStats" class="small">Statistik</button><button id="bSet" class="small">Einstellungen</button></div>
     <ul class="foes" id="foes"></ul>
-    <p class="how">Online: einer erstellt das Spiel und schickt den Code, der andere tritt bei. Jeder spielt auf seinem Handy. An einem Handy: jeder hält eine Seite. Links fährt Grün, rechts fährt Blau. Daumen ziehen = fahren, roter Knopf = feuern (gedrückt halten). Kisten lassen sich zerschießen und verstecken Extras.</p>
+    <p class="how">Online: einer erstellt das Spiel und schickt den Code, der andere tritt bei. Jeder spielt auf seinem Handy. An einem Handy: jeder hält eine Seite. Links fährt Grün, rechts fährt Blau. Linker Stick fährt, rechter Stick dreht den Turm, roter Knopf feuert. Unter Einstellungen kann jeder seine Knöpfe anordnen. Kisten lassen sich zerschießen und verstecken Extras.</p>
     <p class="best" id="best"></p>
   </div>
 </div>
@@ -148,9 +154,27 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
       <input type="range" id="sens" min="1" max="10" step="1">
       <span class="ends"><span>ruhig und genau</span><span>schnell und direkt</span></span>
     </label>
-    <p class="note">Ruhig: der Panzer dreht langsamer und fährt erst bei weitem Daumenweg voll. Direkt: schon kleine Bewegungen reichen. Gilt nur für dieses Handy.</p>
+    <p class="note">Ruhig: Panzer und Turm drehen langsamer, volle Fahrt erst bei weitem Daumenweg. Direkt: schon kleine Bewegungen reichen.</p>
+    <label class="sl">Deckkraft der Knöpfe <b id="alphaV"></b>
+      <input type="range" id="alpha" min="15" max="90" step="5">
+    </label>
+    <label class="chk"><input type="checkbox" id="autofire"> Automatisch schießen, wenn der Ziel-Stick ganz ausgelenkt ist</label>
+    <label class="sl">Tempo der Gegner <b id="espdV"></b>
+      <input type="range" id="espd" min="20" max="100" step="5">
+    </label>
+    <p class="note">Das Gegnertempo gilt für das Handy, das das Spiel erstellt. Alles hier gilt nur für dieses Handy.</p>
+    <h3 class="h3">Knöpfe anordnen</h3>
+    <div class="btns"><button id="edSolo" class="small">Allein und online</button><button id="edDuo" class="small">Zwei an einem Handy</button></div>
     <div class="btns"><button id="setBack" class="hot">Fertig</button></div>
   </div>
+</div>
+
+<div id="edit" class="hide">
+  <span id="edHint"></span>
+  <button id="edMinus" class="small">Kleiner</button>
+  <button id="edPlus" class="small">Größer</button>
+  <button id="edReset" class="small">Standard</button>
+  <button id="edDone" class="small hot">Fertig</button>
 </div>
 
 <div id="stats" class="ov hide">
@@ -278,7 +302,7 @@ const TYPES={
 };
 const PCOL=['#63d65a','#4aa8ff'];
 const MAG=3,RELOAD=2.2;
-let SET={sens:5};try{Object.assign(SET,JSON.parse(localStorage.getItem('kk_set')||'{}'))}catch(e){}
+let SET={sens:5,alpha:.45,autofire:false,espd:.4};try{Object.assign(SET,JSON.parse(localStorage.getItem('kk_set')||'{}'))}catch(e){}
 const PICK={shield:{c:'#5fb8ff',t:'Schild'},triple:{c:'#ffcf3a',t:'Dreifach'},turbo:{c:'#ff7a3a',t:'Turbo'},repair:{c:'#6bd66b',t:'Repariert'},life:{c:'#ff5a7a',t:'+1 Leben'},bomb:{c:'#ffffff',t:'Blitz!'}};
 const PICKBAG=['shield','shield','shield','triple','triple','turbo','turbo','life','life','bomb'];
 
@@ -309,9 +333,9 @@ let tanks=[],bullets=[],parts=[],picks=[],spawning=[],queue=[],players=[],dist=n
 let best=0;try{best=+localStorage.getItem('kk_best')||0}catch(e){}
 
 function mkPlayer(i){const c=PCOL[i];return{id:idc++,pi:i,team:'p',type:'player',col:c,dark:shade(c,-.3),light:shade(c,.35),r:.38,maxhp:1,hp:1,speed:2.15,rate:.14,bs:7.2,ammo:3,rl:0,score:0,kills:0,st:newSt(),alive:false,respawnT:0,shield:0,triple:0,turbo:0,cd:0,ang:-PI/2,tur:-PI/2,tread:0,flash:0,recoil:0,dustT:0,x:0,y:0}}
-function revive(p){const s=spawnP[p.pi];Object.assign(p,{alive:true,hp:p.maxhp,ammo:3,rl:0,x:s.x,y:s.y,ang:-PI/2,tur:-PI/2,shield:2.5,respawnT:0,cd:.3,flash:0});if(!tanks.includes(p))tanks.push(p);burst(s.x,s.y,p.col,14)}
+function revive(p){const s=spawnP[p.pi];Object.assign(p,{alive:true,hp:p.maxhp,ammo:3,rl:0,aimHold:undefined,x:s.x,y:s.y,ang:-PI/2,tur:-PI/2,shield:2.5,respawnT:0,cd:.3,flash:0});if(!tanks.includes(p))tanks.push(p);burst(s.x,s.y,p.col,14)}
 function mkEnemy(type,x,y){const b=TYPES[type],c=b.col,sp=1+(diff-1)*.45;
- return{id:idc++,team:'e',type,col:c,dark:shade(c,-.32),light:shade(c,.3),r:b.r,hp:b.hp+(type==='boss'?Math.round((diff-1)*20)+(mode===2?14:0):type==='scout'?0:Math.floor((level-1)/5)),maxhp:0,speed:b.speed*sp,rate:b.rate/sp,bs:b.bs*(1+(diff-1)*.2),x,y,ang:PI/2,tur:PI/2,cd:rnd(.8,1.8),alive:true,tread:0,flash:0,recoil:0,goal:null,prev:null,stuck:0,wander:0,blockCrate:null,turn:type==='boss'?2:3.2,crush:type==='boss',phaseT:2,pat:0,strafe:1,wanderT:0,wanderA:0,burst:0,burstT:0,spin:0}}
+ return{id:idc++,team:'e',type,col:c,dark:shade(c,-.32),light:shade(c,.3),r:b.r,hp:b.hp+(type==='boss'?Math.round((diff-1)*20)+(mode===2?14:0):type==='scout'?0:Math.floor((level-1)/5)),maxhp:0,speed:b.speed*sp*(SET.espd||.4),rate:b.rate/sp,bs:b.bs*(1+(diff-1)*.2),x,y,ang:PI/2,tur:PI/2,cd:rnd(.8,1.8),alive:true,tread:0,flash:0,recoil:0,goal:null,prev:null,stuck:0,wander:0,blockCrate:null,turn:type==='boss'?2:3.2,crush:type==='boss',phaseT:2,pat:0,strafe:1,wanderT:0,wanderA:0,burst:0,burstT:0,spin:0}}
 
 const WAVEW={scout:[5,3,2,1],tank:[5,5,4,3],heavy:[0,2,3,4],rocket:[0,1,3,3],split:[0,0,2,4]};
 function makeWave(n){
@@ -327,7 +351,7 @@ function makeWave(n){
 function newSt(){return{ff:0,shots:0,hits:0,kills:0,bKills:0,bHits:0,self:0,crates:0,deaths:0,picks:0,boss:0,streak:0,bestStreak:0,dmg:0,by:{},pk:{}}}
 function newGame(m){
  mode=m;level=1;gameT=0;recorded=false;setNames();teamLives=m===2?8:5;players=[];for(let i=0;i<m;i++)players.push(mkPlayer(i));
- sticks.forEach(s=>s.id=null);fireBtn.forEach(f=>f.id=null);
+ resetPads();
  startLevel();state='play';ov(null);startMusic();
 }
 function startLevel(){
@@ -442,9 +466,10 @@ function updPlayer(p,dt){
   const mv=Math.hypot(p.x-ox,p.y-oy);p.tread+=mv;
   p.dustT-=dt;if(mv>0&&p.dustT<=0){p.dustT=.07;parts.push({k:'smoke',x:p.x-Math.cos(p.ang)*p.r,y:p.y-Math.sin(p.ang)*p.r,vx:rnd(-.2,.2),vy:rnd(-.2,.2),life:.4,max:.4,s:.1,c:'#e7d6a6'})}
  }
- let aim=p.ang,bestA=.45;
- for(const e of tanks){if(e.team!=='e'||!e.alive)continue;const d=Math.hypot(e.x-p.x,e.y-p.y);if(d>10)continue;const a=Math.atan2(e.y-p.y,e.x-p.x),df=Math.abs(angDiff(a,p.ang));if(df<bestA&&los(p.x,p.y,e.x,e.y)){bestA=df;aim=a}}
- p.tur=turnTo(p.tur,aim,11*dt);
+ const ref=inp.aa?Math.atan2(inp.ay,inp.ax):p.aimHold!==undefined?p.aimHold:p.ang;let aim=ref,bestA=inp.aa||p.aimHold!==undefined?.14:.45;
+ for(const e of tanks){if(e.team!=='e'||!e.alive)continue;const d=Math.hypot(e.x-p.x,e.y-p.y);if(d>10)continue;const a=Math.atan2(e.y-p.y,e.x-p.x),df=Math.abs(angDiff(a,ref));if(df<bestA&&los(p.x,p.y,e.x,e.y)){bestA=df;aim=a}}
+ if(inp.aa)p.aimHold=Math.atan2(inp.ay,inp.ax);
+ p.tur=turnTo(p.tur,aim,(7+(inp.sens||SET.sens)*.9)*dt);
  p.cd-=dt;
  const rs=p.turbo>0?1.5:1,loc=!(net&&net.live)||p.pi===me();
  if(p.ammo<=0){p.rl+=dt*rs;if(p.rl>=RELOAD){p.ammo=MAG;p.rl=0;if(loc)_sfxPlay('reload')}}
@@ -581,43 +606,56 @@ function finishGame(){
 const keys=new Set();
 addEventListener('keydown',e=>{keys.add(e.code);if(e.code==='Escape'||e.code==='KeyP'){state==='play'?pause():state==='paused'&&resume()}if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault()});
 addEventListener('keyup',e=>keys.delete(e.code));
-const sticks=[{id:null,ox:0,oy:0,x:0,y:0},{id:null,ox:0,oy:0,x:0,y:0}];
-const fireBtn=[{id:null},{id:null}];
-function layout(){
- const R=Math.max(40,Math.min(58,H*.14)),FR=Math.max(30,Math.min(40,H*.1)),m=18;
- if(padMode()===1)return{R,FR,s:[{x:R+m+8,y:H-R-m}],f:[{x:W-FR-m-14,y:H-FR-m-6}]};
- return{R,FR,s:[{x:R+m,y:H-R-m},{x:W-R-m,y:H-R-m}],f:[{x:Math.min(W*.5-FR-34,R*2+m+FR+40),y:H-FR-m-4},{x:Math.max(W*.5+FR+34,W-(R*2+m+FR+40)),y:H-FR-m-4}]};
-}
+/* ---------- Steuerung: Fahren, Zielen, Feuer (frei anpassbar) ---------- */
+const DEF_LAY={solo:[{move:{x:.11,y:.76,s:1},aim:{x:.89,y:.74,s:1},fire:{x:.7,y:.84,s:1}}],
+ duo:[{move:{x:.085,y:.78,s:.85},aim:{x:.39,y:.78,s:.85},fire:{x:.24,y:.6,s:.85}},{move:{x:.915,y:.78,s:.85},aim:{x:.61,y:.78,s:.85},fire:{x:.76,y:.6,s:.85}}]};
+const clone=o=>JSON.parse(JSON.stringify(o));
+if(!SET.lay||!SET.lay.solo||!SET.lay.duo)SET.lay=clone(DEF_LAY);
+function saveSet(){try{localStorage.setItem('kk_set',JSON.stringify(SET))}catch(e){}}
+const R0=()=>Math.max(34,Math.min(60,H*.135)),FR0=()=>Math.max(28,Math.min(46,H*.1));
+const CK=['move','aim','fire'],CNAME={move:'Fahren',aim:'Zielen',fire:'Feuer'};
+let edit=null;
+const curLay=()=>padMode()===1?SET.lay.solo:SET.lay.duo;
+function ctl(slot,k){const c=curLay()[slot][k],r=(k==='fire'?FR0():R0())*c.s;return{x:Math.max(r,Math.min(W-r,c.x*W)),y:Math.max(HUD+r,Math.min(H-r,c.y*H)),r}}
+const pads=[0,1].map(()=>({move:{id:null,x:0,y:0},aim:{id:null,x:0,y:0},fire:{id:null}}));
+function resetPads(){for(const p of pads)for(const k of CK)p[k].id=null}
+function stickVec(slot,k){const s=pads[slot][k];if(s.id===null)return null;const c=ctl(slot,k);return[(s.x-c.x)/c.r,(s.y-c.y)/c.r]}
+function hitCtl(x,y,free){let best=null,bd=1e9;
+ for(let i=0;i<padMode();i++)for(const k of CK){if(free&&pads[i][k].id!==null)continue;const c=ctl(i,k),d=Math.hypot(x-c.x,y-c.y)/c.r;if(d<(k==='fire'?1.4:1.7)&&d<bd){bd=d;best=[i,k]}}
+ return best}
 function getInput(i){
  if(net&&net.live){if(i!==me())return remoteIn;i=0}
- const st=sticks[i],L=layout();let mx=0,my=0,f=!!fireBtn[i].id;
- if(st.id!==null){let vx=(st.x-st.ox)/L.R,vy=(st.y-st.oy)/L.R;const m=Math.hypot(vx,vy),dz=.1;
+ let mx=0,my=0,f=pads[i].fire.id!==null,ax=0,ay=0,aa=false;
+ const mv=stickVec(i,'move'),av=stickVec(i,'aim');
+ if(av){const m=Math.hypot(av[0],av[1]);if(m>.25){aa=true;ax=av[0]/m;ay=av[1]/m;if(SET.autofire&&m>.85)f=true}}
+ else{const kx=(keys.has(i?'Numpad6':'KeyL')?1:0)-(keys.has(i?'Numpad4':'KeyJ')?1:0),ky=(keys.has(i?'Numpad5':'KeyK')?1:0)-(keys.has(i?'Numpad8':'KeyI')?1:0);if(kx||ky){aa=true;ax=kx;ay=ky}}
+ if(mv){let vx=mv[0],vy=mv[1];const m=Math.hypot(vx,vy),dz=.1;
   if(m<dz){vx=vy=0}else{const g=.55+SET.sens*.17,o=Math.min(1,(m-dz)/(1-dz)*g)**(1.6-SET.sens*.09);vx=vx/m*o;vy=vy/m*o}mx=vx;my=vy}
- else{const k=(a,b,c,d)=>{mx=(keys.has(b)?1:0)-(keys.has(a)?1:0);my=(keys.has(d)?1:0)-(keys.has(c)?1:0)};
+ if(!mv){const k=(a,b,c,d)=>{mx=(keys.has(b)?1:0)-(keys.has(a)?1:0);my=(keys.has(d)?1:0)-(keys.has(c)?1:0)};
   if(i===0){k('KeyA','KeyD','KeyW','KeyS');if(padMode()===1&&!mx&&!my)k('ArrowLeft','ArrowRight','ArrowUp','ArrowDown')}
   else k('ArrowLeft','ArrowRight','ArrowUp','ArrowDown')}
  if(i===0&&(keys.has('Space')||keys.has('KeyF')||(padMode()===1&&keys.has('Enter'))))f=true;
  if(i===1&&(keys.has('Enter')||keys.has('KeyL')||keys.has('Numpad0')))f=true;
- return{mx,my,fire:f,sens:SET.sens};
+ return{mx,my,fire:f,sens:SET.sens,ax,ay,aa};
 }
 function hudHit(x,y){if(y>HUD)return null;if(x<54)return'pause';if(x>W-54)return'mute';return null}
 cv.addEventListener('pointerdown',e=>{
  e.preventDefault();if(e.pointerType==='touch')showPads=true;
  initAudio();
+ const x=e.clientX,y=e.clientY;
+ if(edit){const h=hitCtl(x,y,false);edit.sel=h;if(h){const c=ctl(h[0],h[1]);edit.drag={id:e.pointerId,dx:x-c.x,dy:y-c.y}}edHint();return}
  if(state!=='play')return;
- const h=hudHit(e.clientX,e.clientY);if(h==='pause'){pause();return}if(h==='mute'){toggleMute();return}
- const L=layout(),x=e.clientX,y=e.clientY;
- const pm=padMode();let pl=pm===2?(x<W/2?0:1):0;
- if(pm===1){if(x>W/2){fireBtn[0].id=e.pointerId;cv.setPointerCapture?.(e.pointerId);return}}
- else{const f=L.f[pl];if(Math.hypot(x-f.x,y-f.y)<L.FR*1.5){fireBtn[pl].id=e.pointerId;return}}
- const s=sticks[pl];if(s.id!==null)return;
- s.id=e.pointerId;s.ox=s.x=x;s.oy=s.y=y;
+ const h=hudHit(x,y);if(h==='pause'){pause();return}if(h==='mute'){toggleMute();return}
+ let hit=hitCtl(x,y,true);
+ if(!hit){const slot=padMode()===2?(x<W/2?0:1):0;const a=ctl(slot,'move'),b=ctl(slot,'aim');const k=Math.hypot(x-a.x,y-a.y)<Math.hypot(x-b.x,y-b.y)?'move':'aim';if(pads[slot][k].id===null)hit=[slot,k]}
+ if(!hit)return;
+ const pd=pads[hit[0]][hit[1]];pd.id=e.pointerId;pd.x=x;pd.y=y;
 },{passive:false});
 cv.addEventListener('pointermove',e=>{
- const L=layout();for(const s of sticks){if(s.id!==e.pointerId)continue;s.x=e.clientX;s.y=e.clientY;
-  const dx=s.x-s.ox,dy=s.y-s.oy,d=Math.hypot(dx,dy),lim=L.R*1.15;if(d>lim){s.ox=s.x-dx/d*lim;s.oy=s.y-dy/d*lim}}
+ if(edit&&edit.drag&&edit.drag.id===e.pointerId&&edit.sel){const c=curLay()[edit.sel[0]][edit.sel[1]];c.x=Math.max(0,Math.min(1,(e.clientX-edit.drag.dx)/W));c.y=Math.max(0,Math.min(1,(e.clientY-edit.drag.dy)/H));return}
+ for(let i=0;i<2;i++)for(const k of['move','aim']){const s=pads[i][k];if(s.id!==e.pointerId)continue;s.x=e.clientX;s.y=e.clientY}
 },{passive:true});
-function release(e){for(const s of sticks)if(s.id===e.pointerId)s.id=null;for(const f of fireBtn)if(f.id===e.pointerId)f.id=null}
+function release(e){if(edit&&edit.drag&&edit.drag.id===e.pointerId){edit.drag=null;saveSet()}for(const p of pads)for(const k of CK)if(p[k].id===e.pointerId)p[k].id=null}
 cv.addEventListener('pointerup',release);cv.addEventListener('pointercancel',release);cv.addEventListener('lostpointercapture',release);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 
@@ -795,7 +833,7 @@ function render(){
  if(boss){const w=Math.min(COLS*T*.6,360),x=W/2-w/2,y=OY+8;cx.fillStyle='#1a1a1a';rr(cx,x-3,y-3,w+6,16,6);cx.fill();cx.fillStyle='#ff4a3a';rr(cx,x,y,w*boss.hp/boss.maxhp,10,4);cx.fill();txt('KOLOSS',W/2,y+24,13,'#ffb3a8')}
  if(flashT>0){cx.fillStyle=`rgba(255,255,255,${flashT*1.8})`;cx.fillRect(0,0,W,H)}
 
- if(state==='menu')return;
+ if(state==='menu'){if(edit)drawPads();return}
  // Banner
  if(phase==='intro'&&state==='play'){const a=Math.min(1,phaseT*2);cx.globalAlpha=a;const big=Math.min(56,W*.08);
   const y0=OY+ROWS*T*.3,pw=Math.min(W*.8,560);cx.fillStyle='rgba(20,24,14,.62)';rr(cx,W/2-pw/2,y0-big*.8,pw,big*4.3,18);cx.fill();txt('LEVEL '+level,W/2,y0,big,'#ffe7a8');txt(MAPS[mapIdx].boss?'Boss: der Koloss rollt an':MAPS[mapIdx].name,W/2,y0+big*.85,big*.42,MAPS[mapIdx].boss?'#ff8a7a':'#f3ead2');
@@ -817,18 +855,30 @@ function render(){
  const hx=W/2-30;drawHeart(hx,my);txt('× '+teamLives,hx+14,my+1,fs,'#f3ead2','left',false);
  let rx=W-62;
  for(let i=players.length-1;i>=0;i--){const p=players[i];cx.font=`${fs}px Bungee, Impact, sans-serif`;const s=String(p.score),w=cx.measureText(s).width;txt(s,rx,my+1,fs,p.col,'right',false);rx-=w+18}
- // Touchpads
- if(showPads&&state==='play'){const L=layout();
-  for(let i=0;i<padMode();i++){const pc=net&&net.live?PCOL[me()]:PCOL[i],s=sticks[i],d=L.s[i],act=s.id!==null,ox=act?s.ox:d.x,oy=act?s.oy:d.y;
-   cx.globalAlpha=act?.55:.3;cx.fillStyle='#000';cx.beginPath();cx.arc(ox,oy,L.R,0,TAU);cx.fill();cx.strokeStyle='#fff';cx.lineWidth=2;cx.stroke();
-   let kx=ox,ky=oy;if(act){const dx=s.x-ox,dy=s.y-oy,dd=Math.hypot(dx,dy),lim=L.R;kx=ox+(dd>lim?dx/dd*lim:dx);ky=oy+(dd>lim?dy/dd*lim:dy)}
-   cx.globalAlpha=act?.85:.45;cx.fillStyle=pc;cx.beginPath();cx.arc(kx,ky,L.R*.45,0,TAU);cx.fill();cx.strokeStyle='#fff';cx.stroke();
-   const f=L.f[i],pr=!!fireBtn[i].id,pp=players[net&&net.live?me():i];
-   if(pp&&pp.alive&&pp.ammo!==undefined){cx.globalAlpha=.9;cx.lineWidth=5;cx.strokeStyle='rgba(0,0,0,.4)';cx.beginPath();cx.arc(f.x,f.y,L.FR+7,0,TAU);cx.stroke();
-    const prog=pp.ammo>=MAG?1:pp.ammo<=0?pp.rl/RELOAD:(pp.ammo+pp.rl/(RELOAD/MAG))/MAG;cx.strokeStyle=pp.ammo>0?'#ffe28a':'#ff7a5a';cx.beginPath();cx.arc(f.x,f.y,L.FR+7,-PI/2,-PI/2+TAU*Math.min(1,prog));cx.stroke();
-    for(let k=0;k<MAG;k++){cx.fillStyle=k<pp.ammo?'#ffe28a':'rgba(255,255,255,.25)';cx.beginPath();cx.arc(f.x-14+k*14,f.y-L.FR-18,4.5,0,TAU);cx.fill()}}cx.globalAlpha=pr?.85:.38;cx.fillStyle=pr?'#ff5a46':'#d8463b';cx.beginPath();cx.arc(f.x,f.y,L.FR*(pr?.94:1),0,TAU);cx.fill();cx.strokeStyle='#fff';cx.lineWidth=2.5;cx.stroke();
-   cx.beginPath();cx.arc(f.x,f.y,L.FR*.38,0,TAU);cx.moveTo(f.x-L.FR*.62,f.y);cx.lineTo(f.x+L.FR*.62,f.y);cx.moveTo(f.x,f.y-L.FR*.62);cx.lineTo(f.x,f.y+L.FR*.62);cx.stroke();cx.globalAlpha=1}
- }
+ if((showPads&&state==='play')||edit)drawPads();
+}
+function drawPads(){
+ const A=SET.alpha||.45;
+ for(let i=0;i<padMode();i++){const pc=edit?PCOL[i]:net&&net.live?PCOL[me()]:PCOL[i],pp=edit?null:players[net&&net.live?me():i];
+  for(const k of CK){const c=ctl(i,k),pd=pads[i][k],act=pd.id!==null,sel=edit&&edit.sel&&edit.sel[0]===i&&edit.sel[1]===k;
+   if(k==='fire'){
+    if(pp&&pp.alive&&pp.ammo!==undefined){cx.globalAlpha=Math.min(1,A+.4);cx.lineWidth=5;cx.strokeStyle='rgba(0,0,0,.4)';cx.beginPath();cx.arc(c.x,c.y,c.r+7,0,TAU);cx.stroke();
+     const prog=pp.ammo>=MAG?1:pp.ammo<=0?pp.rl/RELOAD:(pp.ammo+pp.rl/(RELOAD/MAG))/MAG;cx.strokeStyle=pp.ammo>0?'#ffe28a':'#ff7a5a';cx.beginPath();cx.arc(c.x,c.y,c.r+7,-PI/2,-PI/2+TAU*Math.min(1,prog));cx.stroke();
+     for(let n=0;n<MAG;n++){cx.fillStyle=n<pp.ammo?'#ffe28a':'rgba(255,255,255,.25)';cx.beginPath();cx.arc(c.x-14+n*14,c.y-c.r-18,4.5,0,TAU);cx.fill()}}
+    cx.globalAlpha=act?Math.min(1,A+.45):A;cx.fillStyle=act?'#ff5a46':'#d8463b';cx.beginPath();cx.arc(c.x,c.y,c.r*(act?.94:1),0,TAU);cx.fill();cx.strokeStyle='#fff';cx.lineWidth=2.5;cx.stroke();
+    cx.beginPath();cx.arc(c.x,c.y,c.r*.38,0,TAU);cx.moveTo(c.x-c.r*.62,c.y);cx.lineTo(c.x+c.r*.62,c.y);cx.moveTo(c.x,c.y-c.r*.62);cx.lineTo(c.x,c.y+c.r*.62);cx.stroke();
+   }else{
+    cx.globalAlpha=act?Math.min(1,A+.2):A*.75;cx.fillStyle='#000';cx.beginPath();cx.arc(c.x,c.y,c.r,0,TAU);cx.fill();cx.strokeStyle=k==='aim'?'#ffe28a':'#fff';cx.lineWidth=2;cx.stroke();
+    if(k==='aim'){cx.beginPath();for(let q=0;q<4;q++){const a=q*PI/2;cx.moveTo(c.x+Math.cos(a)*c.r*.72,c.y+Math.sin(a)*c.r*.72);cx.lineTo(c.x+Math.cos(a)*c.r*.92,c.y+Math.sin(a)*c.r*.92)}cx.stroke()}
+    let kx=c.x,ky=c.y;if(act){const dx=pd.x-c.x,dy=pd.y-c.y,dd=Math.hypot(dx,dy);kx=c.x+(dd>c.r?dx/dd*c.r:dx);ky=c.y+(dd>c.r?dy/dd*c.r:dy)}
+    else if(k==='aim'&&pp&&pp.alive){kx=c.x+Math.cos(pp.tur)*c.r*.35;ky=c.y+Math.sin(pp.tur)*c.r*.35}
+    cx.globalAlpha=act?Math.min(1,A+.4):Math.min(1,A+.1);cx.fillStyle=k==='aim'?'#ffe28a':pc;cx.beginPath();cx.arc(kx,ky,c.r*.45,0,TAU);cx.fill();cx.strokeStyle='#fff';cx.stroke();
+    if(k==='aim'){cx.strokeStyle='#3a3a3a';cx.lineWidth=2;cx.beginPath();cx.arc(kx,ky,c.r*.16,0,TAU);cx.stroke()}
+   }
+   if(edit){cx.globalAlpha=1;if(sel){cx.strokeStyle='#fff';cx.lineWidth=3;cx.setLineDash([6,5]);cx.beginPath();cx.arc(c.x,c.y,c.r+10,0,TAU);cx.stroke();cx.setLineDash([])}
+    txt(CNAME[k]+(padMode()===2?(i?' Blau':' Grün'):''),c.x,c.y+c.r+14,12,padMode()===2?pc:'#f3ead2')}
+  }}
+ cx.globalAlpha=1;
 }
 const demoCache={};function demoTank(k){if(!demoCache[k]){const o=mkEnemy(k,0,0);o.ang=o.tur=-PI/2;demoCache[k]=o}return demoCache[k]}
 function drawHeart(x,y){cx.fillStyle='#ff5a7a';cx.beginPath();cx.moveTo(x,y+7);cx.bezierCurveTo(x-11,y-1,x-5,y-10,x,y-4);cx.bezierCurveTo(x+5,y-10,x+11,y-1,x,y+7);cx.fill()}
@@ -863,9 +913,21 @@ $('code').addEventListener('keydown',e=>{if(e.key==='Enter')$('bJoin').click()})
 $('bBack').onclick=()=>{leave();ov('menu')};
 $('bShare').onclick=shareCode;
 let statsFrom='menu',setFrom='menu';
-function showSet(from){setFrom=from;$('sens').value=SET.sens;$('sensV').textContent=SET.sens;ov('settings')}
+function showSet(from){setFrom=from;$('sens').value=SET.sens;$('sensV').textContent=SET.sens;
+ $('alpha').value=Math.round(SET.alpha*100);$('alphaV').textContent=Math.round(SET.alpha*100)+' %';$('autofire').checked=!!SET.autofire;
+ $('espd').value=Math.round(SET.espd*100);$('espdV').textContent=Math.round(SET.espd*100)+' %';ov('settings')}
+$('alpha').oninput=e=>{SET.alpha=e.target.value/100;$('alphaV').textContent=e.target.value+' %';saveSet()};
+$('autofire').onchange=e=>{SET.autofire=e.target.checked;saveSet()};
+$('espd').oninput=e=>{SET.espd=e.target.value/100;$('espdV').textContent=e.target.value+' %';saveSet()};
+function edHint(){$('edHint').textContent=edit&&edit.sel?`${CNAME[edit.sel[1]]}${edit.kind==='duo'?(edit.sel[0]?' (Blau)':' (Grün)'):''} ausgewählt: ziehen zum Verschieben, Größe mit den Knöpfen.`:'Ziehe die Knöpfe an ihren Platz. Tippe einen an, um seine Größe zu ändern.'}
+function openEdit(kind){edit={kind,sel:null,drag:null};showPads=true;ov(null);$('edit').classList.remove('hide');edHint()}
+$('edSolo').onclick=()=>openEdit('solo');$('edDuo').onclick=()=>openEdit('duo');
+const edSize=d=>{if(!edit||!edit.sel)return;const c=curLay()[edit.sel[0]][edit.sel[1]];c.s=Math.max(.6,Math.min(1.8,Math.round((c.s+d)*10)/10));saveSet()};
+$('edMinus').onclick=()=>edSize(-.1);$('edPlus').onclick=()=>edSize(.1);
+$('edReset').onclick=()=>{if(!edit)return;SET.lay[edit.kind]=clone(DEF_LAY[edit.kind]);edit.sel=null;saveSet();edHint()};
+$('edDone').onclick=()=>{$('edit').classList.add('hide');edit=null;saveSet();showSet(setFrom)};
 $('bSet').onclick=()=>showSet('menu');$('bPSet').onclick=()=>showSet('pause');
-$('sens').oninput=e=>{SET.sens=+e.target.value;$('sensV').textContent=SET.sens;try{localStorage.setItem('kk_set',JSON.stringify(SET))}catch(x){}};
+$('sens').oninput=e=>{SET.sens=+e.target.value;$('sensV').textContent=SET.sens;saveSet()};
 $('setBack').onclick=()=>ov(state==='paused'&&setFrom==='pause'?'pause':'menu');
 $('bStats').onclick=()=>{statsFrom='menu';showStats()};
 $('bOvStats').onclick=()=>{statsFrom='over';showStats()};
@@ -1033,7 +1095,7 @@ const TKEYS=Object.keys(TYPES),PKEYS=Object.keys(PICK);
 let net=null,remoteIn={mx:0,my:0,fire:false},snaps=[],clockOff=null,gLeft=0,gObjs=new Map(),lastIn='',lastInT=0;
 const isGuest=()=>!!(net&&net.live&&net.role==='guest');
 const me=()=>net&&net.role==='guest'?1:0;
-const padMode=()=>net&&net.live?1:mode;
+const padMode=()=>edit?(edit.kind==='solo'?1:2):net&&net.live?1:mode;
 const r2=(k,v)=>typeof v==='number'?Math.round(v*100)/100:v;
 function serverHost(){
  let q=null;try{q=new URLSearchParams(location.search).get('server');if(q)localStorage.setItem('kk_server',q);else q=localStorage.getItem('kk_server')}catch(e){}
@@ -1077,7 +1139,7 @@ function peerOn(){netBanner('');
 }
 function onPeer(m){
  if(net.role==='host'){
-  if(m.i){const c=v=>Math.max(-1.3,Math.min(1.3,+v||0));remoteIn={mx:c(m.i[0]),my:c(m.i[1]),fire:!!m.i[2],sens:Math.max(1,Math.min(10,+m.i[3]||5))}}
+  if(m.i){const c=v=>Math.max(-1.3,Math.min(1.3,+v||0));remoteIn={mx:c(m.i[0]),my:c(m.i[1]),fire:!!m.i[2],sens:Math.max(1,Math.min(10,+m.i[3]||5)),ax:c(m.i[4]),ay:c(m.i[5]),aa:!!m.i[6]}}
   if(m.c==='name'){pnames[1]=String(m.n||'').slice(0,12)||'Blau'}if(m.c==='pause')pause();if(m.c==='resume')resume();if(m.c==='again'&&state==='over')newGame(2);
  }else if(m.s)gotSnap(m.s);
 }
@@ -1096,7 +1158,7 @@ function sendSnap(){
 function setTiles(m){for(let i=0;i<COLS*ROWS;i++){const c=+m[i],x=i%COLS,y=(i/COLS)|0,t=c>=5?5:c;tiles[y][x]=t;thp[y][x]=c===5?3:c===6?2:c===7?1:t===2?1:0}}
 function guestStart(){
  net.live=true;mode=2;recorded=false;gameT=0;players=[mkPlayer(0),mkPlayer(1)];pnames[1]=ST.name||'Blau';send({c:'name',n:ST.name});tanks=[];bullets=[];parts=[];picks=[];spawning=[];snaps=[];clockOff=null;gObjs.clear();
- sticks.forEach(s=>s.id=null);fireBtn.forEach(f=>f.id=null);state='play';ov(null);startMusic();
+ resetPads();state='play';ov(null);startMusic();
 }
 function gotSnap(s){
  if(!net.live)guestStart();
@@ -1122,7 +1184,7 @@ function guestTick(dt){
  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.92;p.vy*=.92;p.life-=dt}
  parts=parts.filter(p=>p.life>0);
  const now=performance.now();
- if(state==='play'&&now-lastInT>33){const i=getInput(1),a=JSON.stringify([i.mx,i.my,i.fire?1:0,SET.sens],r2);if(a!==lastIn||now-lastInT>150){send({i:JSON.parse(a)});lastIn=a;lastInT=now}}
+ if(state==='play'&&now-lastInT>33){const i=getInput(1),a=JSON.stringify([i.mx,i.my,i.fire?1:0,SET.sens,i.ax,i.ay,i.aa?1:0],r2);if(a!==lastIn||now-lastInT>150){send({i:JSON.parse(a)});lastIn=a;lastInT=now}}
  if(!snaps.length)return;
  const rt=now-clockOff-110;let a=snaps[0],b=null;
  for(let i=snaps.length-1;i>=0;i--)if(snaps[i].ts<=rt){a=snaps[i];b=snaps[i+1]||null;break}

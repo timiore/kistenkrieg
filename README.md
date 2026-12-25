@@ -10,6 +10,8 @@ Koop-Panzerspiel fürs Handy. Zu zweit gegen Wellen von Feindpanzern in Arenen a
 
 **Regeln:** Ein Treffer und dein Panzer ist zerstört. Ihr teilt euch die Leben (allein 5, zu zweit 8). Das Magazin hat 3 Schuss, die du schnell hintereinander abfeuern kannst. Ist es leer, dauert das Nachladen 2,2 Sekunden. Schießt du nicht, lädt jeder fehlende Schuss einzeln nach. Die Patronen siehst du unter deinem Panzer und als Ring um den Feuerknopf. Jedes Level wird etwas schwerer: mehr Gegner, schnellere Gegner, mehr schwere Typen. Zu Beginn zeigt das Spiel kurz, welche und wie viele Gegner kommen.
 
+**Steuerung:** Linker Stick fährt, rechter Stick dreht den Turm, der rote Knopf feuert. Lässt du den Ziel-Stick los, bleibt der Turm in der Richtung stehen. Zeigt er grob auf einen Gegner, hilft eine leichte Zielhilfe. Unter *Einstellungen → Knöpfe anordnen* zieht jeder Fahren, Zielen und Feuer an die Stelle, die ihm passt, und macht sie größer oder kleiner. Es gibt ein eigenes Layout für allein/online und eins für zwei an einem Handy. Wer mag, schaltet "Automatisch schießen" ein, dann feuert der Turm, sobald der Ziel-Stick ganz ausgelenkt ist. Das Gegnertempo steht auf 40 % und ist dort ebenfalls einstellbar.
+
 **Lenkung:** Unter *Einstellungen* (Menü oder Pause) stellst du ein, wie direkt der Panzer auf deinen Daumen reagiert, von ruhig und genau bis schnell und direkt. Die Einstellung gilt pro Handy.
 
 **Abpraller:** Kugeln prallen an Stahlwänden und am Rand ab, deine bis zu zweimal, die der Gegner einmal. Die gestrichelte Ziellinie zeigt die Bahn samt Abprall. Ein Abschuss über die Bande gibt 50 Bonuspunkte. Friendly Fire ist an: Deine Kugeln treffen auch deinen Bruder, direkt oder über die Bande. Dich selbst trifft deine eigene Kugel nicht. Holzkisten schlucken die Kugel und gehen kaputt.
@@ -45,4 +47,4 @@ Vergibt Render eine andere Adresse (z. B. `kistenkrieg-abcd.onrender.com`), in `
 npm install
 npm start        # http://localhost:3000
 ```
-Am PC: Grün fährt mit WASD und schießt mit Leertaste, Blau mit Pfeiltasten und Enter. Escape pausiert.
+Am PC: Grün fährt mit WASD, zielt mit IJKL und schießt mit Leertaste. Blau fährt mit den Pfeiltasten, zielt mit dem Ziffernblock (8 4 5 6) und schießt mit Enter. Escape pausiert.
