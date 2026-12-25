@@ -8,7 +8,11 @@ Koop-Panzerspiel fürs Handy. Zu zweit gegen Wellen von Feindpanzern in Arenen a
 3. **Link schicken** an deinen Bruder. Er öffnet den Link und tippt **Beitreten** (oder gibt den Code von Hand ein).
 4. Sobald er drin ist, geht es los. Wer erstellt hat, fährt Grün, wer beitritt, fährt Blau.
 
-**Abpraller:** Kugeln prallen an Stahlwänden und am Rand ab, deine bis zu zweimal, die der Gegner einmal. Die gestrichelte Ziellinie zeigt die Bahn samt Abprall. Ein Abschuss über die Bande gibt 50 Bonuspunkte. Vorsicht: Die eigene Kugel kann dich nach einem Abprall selbst treffen, den Mitspieler nicht. Holzkisten schlucken die Kugel und gehen kaputt.
+**Regeln:** Ein Treffer und dein Panzer ist zerstört. Ihr teilt euch die Leben (allein 5, zu zweit 8). Das Magazin hat 3 Schuss, die du schnell hintereinander abfeuern kannst. Ist es leer, dauert das Nachladen 2,2 Sekunden. Schießt du nicht, lädt jeder fehlende Schuss einzeln nach. Die Patronen siehst du unter deinem Panzer und als Ring um den Feuerknopf. Jedes Level wird etwas schwerer: mehr Gegner, schnellere Gegner, mehr schwere Typen. Zu Beginn zeigt das Spiel kurz, welche und wie viele Gegner kommen.
+
+**Lenkung:** Unter *Einstellungen* (Menü oder Pause) stellst du ein, wie direkt der Panzer auf deinen Daumen reagiert, von ruhig und genau bis schnell und direkt. Die Einstellung gilt pro Handy.
+
+**Abpraller:** Kugeln prallen an Stahlwänden und am Rand ab, deine bis zu zweimal, die der Gegner einmal. Die gestrichelte Ziellinie zeigt die Bahn samt Abprall. Ein Abschuss über die Bande gibt 50 Bonuspunkte. Friendly Fire ist an: Deine Kugeln treffen auch deinen Bruder, direkt oder über die Bande. Dich selbst trifft deine eigene Kugel nicht. Holzkisten schlucken die Kugel und gehen kaputt.
 
 **Statistik:** Jedes Handy speichert deine Spiele dauerhaft (im Browser), auch online. Im Menü unter *Statistik* stehen Highscore, bestes Level, Durchschnitt, Treffsicherheit, Abschüsse pro Tod, Abpraller-Anteil, beste Serie, Bosse, Spielzeit, Abschüsse nach Gegnertyp, Lieblings-Extras, der Verlauf der letzten Spiele und das Duell der Brüder (wer im Koop-Spiel mehr Punkte holt). Dort trägst du auch deinen Namen ein, der dann über deinem Panzer steht.
 

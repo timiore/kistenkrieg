@@ -63,6 +63,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .duel{display:flex;align-items:center;gap:10px;font-size:14px}
 .duel .big{font:30px Bungee,Impact,sans-serif;color:#ffe7a8}
 .note{font-size:12.5px;opacity:.7;margin:4px 0}
+.sl{display:block;text-align:left;margin:14px 0 6px;font-size:15px}
+.sl b{font-family:Bungee,Impact,sans-serif;font-weight:400;color:#ffe7a8;margin-left:6px}
+.sl input{width:100%;height:44px;accent-color:#e0483a}
+.ends{display:flex;justify-content:space-between;font-size:12.5px;opacity:.75}
 #net{position:fixed;left:50%;top:44px;transform:translateX(-50%);background:#e0483a;color:#fff;font:600 14px Rubik,sans-serif;padding:6px 14px;border-radius:10px;pointer-events:none;max-width:90vw;text-align:center}
 #rot{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:var(--bg);font-family:Bungee,Impact,sans-serif;font-size:24px;text-align:center;padding:30px;color:var(--sand)}
 #rot i{display:block;width:60px;height:100px;border:5px solid var(--sand);border-radius:12px;animation:turn 2s infinite ease-in-out}
@@ -84,7 +88,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
       <button id="b2">2 an einem Handy</button>
       <button id="bOn" class="hot">Online zu zweit</button>
     </div>
-    <div class="btns" style="margin-top:0"><button id="bStats" class="small">Statistik</button></div>
+    <div class="btns" style="margin-top:0"><button id="bStats" class="small">Statistik</button><button id="bSet" class="small">Einstellungen</button></div>
     <ul class="foes" id="foes"></ul>
     <p class="how">Online: einer erstellt das Spiel und schickt den Code, der andere tritt bei. Jeder spielt auf seinem Handy. An einem Handy: jeder hält eine Seite. Links fährt Grün, rechts fährt Blau. Daumen ziehen = fahren, roter Knopf = feuern (gedrückt halten). Kisten lassen sich zerschießen und verstecken Extras.</p>
     <p class="best" id="best"></p>
@@ -96,6 +100,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
     <h2>Pause</h2>
     <div class="btns" style="margin-top:14px">
       <button id="bRes" class="hot">Weiter</button>
+      <button id="bPSet">Einstellungen</button>
       <button id="bQuit">Zum Menü</button>
     </div>
   </div>
@@ -135,6 +140,18 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 </div>
 
 <div id="net" class="hide"></div>
+
+<div id="settings" class="ov hide">
+  <div class="card">
+    <h2>Einstellungen</h2>
+    <label class="sl">Lenkung <b id="sensV"></b>
+      <input type="range" id="sens" min="1" max="10" step="1">
+      <span class="ends"><span>ruhig und genau</span><span>schnell und direkt</span></span>
+    </label>
+    <p class="note">Ruhig: der Panzer dreht langsamer und fährt erst bei weitem Daumenweg voll. Direkt: schon kleine Bewegungen reichen. Gilt nur für dieses Handy.</p>
+    <div class="btns"><button id="setBack" class="hot">Fertig</button></div>
+  </div>
+</div>
 
 <div id="stats" class="ov hide">
   <div class="card wide">
@@ -252,16 +269,18 @@ const MAPS=[
 ];
 
 const TYPES={
- scout:{name:'Flitzer',col:'#f2c230',r:.32,hp:1,speed:3.1,rate:1.7,bs:7,score:100,drop:.1},
- tank:{name:'Panzer',col:'#d8463b',r:.38,hp:2,speed:2.2,rate:1.5,bs:7,score:150,drop:.12},
- heavy:{name:'Brocken',col:'#7d55b8',r:.44,hp:5,speed:1.35,rate:1.9,bs:6.5,score:300,drop:.3},
- rocket:{name:'Rakete',col:'#ff8a2a',r:.38,hp:2,speed:2,rate:2.4,bs:13,score:250,drop:.15},
- split:{name:'Splitter',col:'#26b8a2',r:.4,hp:3,speed:1.9,rate:2.1,bs:6,score:250,drop:.18},
- boss:{name:'Koloss',col:'#4a4f5c',r:.85,hp:40,speed:1.1,rate:1.25,bs:6,score:3000,drop:0}
+ scout:{name:'Flitzer',col:'#f2c230',r:.32,hp:1,speed:2.3,rate:2.1,bs:5.4,score:100,drop:.1},
+ tank:{name:'Panzer',col:'#d8463b',r:.38,hp:2,speed:1.65,rate:1.9,bs:5.4,score:150,drop:.12},
+ heavy:{name:'Brocken',col:'#7d55b8',r:.44,hp:5,speed:1,rate:2.4,bs:5,score:300,drop:.3},
+ rocket:{name:'Rakete',col:'#ff8a2a',r:.38,hp:2,speed:1.5,rate:3,bs:9.5,score:250,drop:.15},
+ split:{name:'Splitter',col:'#26b8a2',r:.4,hp:3,speed:1.45,rate:2.6,bs:4.6,score:250,drop:.18},
+ boss:{name:'Koloss',col:'#4a4f5c',r:.85,hp:40,speed:.85,rate:1.6,bs:4.6,score:3000,drop:0}
 };
 const PCOL=['#63d65a','#4aa8ff'];
+const MAG=3,RELOAD=2.2;
+let SET={sens:5};try{Object.assign(SET,JSON.parse(localStorage.getItem('kk_set')||'{}'))}catch(e){}
 const PICK={shield:{c:'#5fb8ff',t:'Schild'},triple:{c:'#ffcf3a',t:'Dreifach'},turbo:{c:'#ff7a3a',t:'Turbo'},repair:{c:'#6bd66b',t:'Repariert'},life:{c:'#ff5a7a',t:'+1 Leben'},bomb:{c:'#ffffff',t:'Blitz!'}};
-const PICKBAG=['shield','shield','triple','triple','turbo','turbo','repair','repair','life','bomb'];
+const PICKBAG=['shield','shield','shield','triple','triple','turbo','turbo','life','life','bomb'];
 
 /* ---------- Helfer ---------- */
 function shade(h,a){const n=parseInt(h.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=a<0?0:255,k=Math.abs(a);r=Math.round(r+(f-r)*k);g=Math.round(g+(f-g)*k);b=Math.round(b+(f-b)*k);return `rgb(${r},${g},${b})`}
@@ -285,35 +304,38 @@ const solidShot=t=>t===1||t===2||t===5;
 const isCrate=t=>t===2||t===5;
 
 /* ---------- Spielzustand ---------- */
-let idc=1,gameT=0,recorded=false,pnames=['',''],state='menu',mode=1,level=1,teamLives=0,phase='intro',phaseT=0,diff=1,overT=0;
+let waveInfo=[],idc=1,gameT=0,recorded=false,pnames=['',''],state='menu',mode=1,level=1,teamLives=0,phase='intro',phaseT=0,diff=1,overT=0;
 let tanks=[],bullets=[],parts=[],picks=[],spawning=[],queue=[],players=[],dist=null,distT=0,spawnT=0,shake=0,flashT=0,time=0;
 let best=0;try{best=+localStorage.getItem('kk_best')||0}catch(e){}
 
-function mkPlayer(i){const c=PCOL[i];return{id:idc++,pi:i,team:'p',type:'player',col:c,dark:shade(c,-.3),light:shade(c,.35),r:.38,maxhp:3,hp:3,speed:2.9,rate:.3,bs:9.5,score:0,kills:0,st:newSt(),alive:false,respawnT:0,shield:0,triple:0,turbo:0,cd:0,ang:-PI/2,tur:-PI/2,tread:0,flash:0,recoil:0,dustT:0,x:0,y:0}}
-function revive(p){const s=spawnP[p.pi];Object.assign(p,{alive:true,hp:p.maxhp,x:s.x,y:s.y,ang:-PI/2,tur:-PI/2,shield:2.5,respawnT:0,cd:.3,flash:0});if(!tanks.includes(p))tanks.push(p);burst(s.x,s.y,p.col,14)}
+function mkPlayer(i){const c=PCOL[i];return{id:idc++,pi:i,team:'p',type:'player',col:c,dark:shade(c,-.3),light:shade(c,.35),r:.38,maxhp:1,hp:1,speed:2.15,rate:.14,bs:7.2,ammo:3,rl:0,score:0,kills:0,st:newSt(),alive:false,respawnT:0,shield:0,triple:0,turbo:0,cd:0,ang:-PI/2,tur:-PI/2,tread:0,flash:0,recoil:0,dustT:0,x:0,y:0}}
+function revive(p){const s=spawnP[p.pi];Object.assign(p,{alive:true,hp:p.maxhp,ammo:3,rl:0,x:s.x,y:s.y,ang:-PI/2,tur:-PI/2,shield:2.5,respawnT:0,cd:.3,flash:0});if(!tanks.includes(p))tanks.push(p);burst(s.x,s.y,p.col,14)}
 function mkEnemy(type,x,y){const b=TYPES[type],c=b.col,sp=1+(diff-1)*.45;
- return{id:idc++,team:'e',type,col:c,dark:shade(c,-.32),light:shade(c,.3),r:b.r,hp:b.hp+(type==='boss'?Math.round((diff-1)*20)+(mode===2?14:0):0),maxhp:0,speed:b.speed*sp,rate:b.rate/sp,bs:b.bs*(1+(diff-1)*.2),x,y,ang:PI/2,tur:PI/2,cd:rnd(.8,1.8),alive:true,tread:0,flash:0,recoil:0,goal:null,prev:null,stuck:0,wander:0,blockCrate:null,turn:type==='boss'?2:3.2,crush:type==='boss',phaseT:2,pat:0,strafe:1,wanderT:0,wanderA:0,burst:0,burstT:0,spin:0}}
+ return{id:idc++,team:'e',type,col:c,dark:shade(c,-.32),light:shade(c,.3),r:b.r,hp:b.hp+(type==='boss'?Math.round((diff-1)*20)+(mode===2?14:0):type==='scout'?0:Math.floor((level-1)/5)),maxhp:0,speed:b.speed*sp,rate:b.rate/sp,bs:b.bs*(1+(diff-1)*.2),x,y,ang:PI/2,tur:PI/2,cd:rnd(.8,1.8),alive:true,tread:0,flash:0,recoil:0,goal:null,prev:null,stuck:0,wander:0,blockCrate:null,turn:type==='boss'?2:3.2,crush:type==='boss',phaseT:2,pat:0,strafe:1,wanderT:0,wanderA:0,burst:0,burstT:0,spin:0}}
 
+const WAVEW={scout:[5,3,2,1],tank:[5,5,4,3],heavy:[0,2,3,4],rocket:[0,1,3,3],split:[0,0,2,4]};
 function makeWave(n){
- const boss=MAPS[(n-1)%MAPS.length].boss,pool=['scout','tank','tank'];
- if(n>=2)pool.push('heavy');if(n>=3)pool.push('rocket');if(n>=5)pool.push('split','heavy');if(n>=7)pool.push('rocket','split');
- let cnt=boss?3+Math.floor(n/2):Math.min(26,6+2*n);if(mode===2)cnt=Math.round(cnt*1.35);
+ const boss=MAPS[(n-1)%MAPS.length].boss,tier=n<3?0:n<5?1:n<8?2:3,pool=[];
+ for(const k in WAVEW)for(let i=0;i<WAVEW[k][tier];i++)pool.push(k);
+ let cnt=boss?3+Math.floor(n/2):Math.min(30,5+2*n);if(mode===2)cnt=Math.round(cnt*1.35);
  const q=[];for(let i=0;i<cnt;i++)q.push(pool[Math.random()*pool.length|0]);
- if(boss)q.unshift('boss');return q;
+ if(boss)q.unshift('boss');
+ waveInfo=['scout','tank','heavy','rocket','split','boss'].map(k=>[k,q.filter(x=>x===k).length]).filter(x=>x[1]);
+ return q;
 }
 
-function newSt(){return{shots:0,hits:0,kills:0,bKills:0,bHits:0,self:0,crates:0,deaths:0,picks:0,boss:0,streak:0,bestStreak:0,dmg:0,by:{},pk:{}}}
+function newSt(){return{ff:0,shots:0,hits:0,kills:0,bKills:0,bHits:0,self:0,crates:0,deaths:0,picks:0,boss:0,streak:0,bestStreak:0,dmg:0,by:{},pk:{}}}
 function newGame(m){
- mode=m;level=1;gameT=0;recorded=false;setNames();teamLives=m===2?6:4;players=[];for(let i=0;i<m;i++)players.push(mkPlayer(i));
+ mode=m;level=1;gameT=0;recorded=false;setNames();teamLives=m===2?8:5;players=[];for(let i=0;i<m;i++)players.push(mkPlayer(i));
  sticks.forEach(s=>s.id=null);fireBtn.forEach(f=>f.id=null);
  startLevel();state='play';ov(null);startMusic();
 }
 function startLevel(){
  loadMap((level-1)%MAPS.length);
- diff=1+Math.floor((level-1)/MAPS.length)*.3+(level-1)*.03;
+ diff=1+(level-1)*.08+Math.floor((level-1)/MAPS.length)*.15;
  tanks=[];bullets=[];parts=[];picks=[];spawning=[];
  players.forEach(revive);
- queue=makeWave(level);phase='intro';phaseT=2.2;spawnT=.4;distT=0;overT=0;
+ queue=makeWave(level);phase='intro';phaseT=3.4;spawnT=.4;distT=0;overT=0;
  setBossMusic(!!MAPS[mapIdx].boss);
 }
 
@@ -360,7 +382,7 @@ function damage(o,d,by,b){
  const st=by&&by.st,bounced=b&&b.bc>0;
  if(st&&o.team==='e'){st.hits++;if(bounced)st.bHits++}
  if(o.shield>0){sparks(o.x,o.y,'#9fd8ff',5);sfxPlay('tink');return}
- if(o.team==='p'){o.st.dmg+=d;if(o===by){o.st.self++;text(o.x,o.y-.5,'Eigentreffer!','#ffb3a8')}}
+ if(o.team==='p'){o.st.dmg+=d;if(o===by){o.st.self++;text(o.x,o.y-.5,'Eigentreffer!','#ffb3a8')}else if(by&&by.team==='p'){by.st.ff++;text(o.x,o.y-.5,'Teamtreffer!','#ffb3a8')}}
  o.hp-=d;o.flash=.12;sfxPlay(o.team==='p'?'phit':'hit');
  if(o.team==='p')shake=Math.max(shake,.5);
  if(o.hp<=0)kill(o,by,bounced);
@@ -410,10 +432,10 @@ function _text(x,y,t,c){parts.push({k:'text',x,y,vx:0,vy:-.8,life:1.1,max:1.1,s:
 
 /* ---------- Update ---------- */
 function updPlayer(p,dt){
- const inp=getInput(p.pi),m=Math.hypot(inp.mx,inp.my);
+ const inp=getInput(p.pi),m=Math.hypot(inp.mx,inp.my),turn=5+(inp.sens||SET.sens)*1.3;
  p.shield=Math.max(0,p.shield-dt);p.triple=Math.max(0,p.triple-dt);p.turbo=Math.max(0,p.turbo-dt);
- const sp=p.speed*(p.turbo>0?1.45:1);
- if(m>.18){const k=Math.min(1,m),a=Math.atan2(inp.my,inp.mx);p.ang=turnTo(p.ang,a,14*dt);
+ const sp=p.speed*(p.turbo>0?1.4:1);
+ if(m>.12){const k=Math.min(1,m),a=Math.atan2(inp.my,inp.mx);p.ang=turnTo(p.ang,a,turn*dt);
   const dx=Math.cos(a)*sp*k*dt,dy=Math.sin(a)*sp*k*dt,ox=p.x,oy=p.y;tryMove(p,dx,dy);
   if(Math.abs(dx)>Math.abs(dy)*1.3&&Math.abs(p.x-ox)<Math.abs(dx)*.5)assist(p,'y',dx,sp*dt);
   else if(Math.abs(dy)>Math.abs(dx)*1.3&&Math.abs(p.y-oy)<Math.abs(dy)*.5)assist(p,'x',dy,sp*dt);
@@ -424,7 +446,11 @@ function updPlayer(p,dt){
  for(const e of tanks){if(e.team!=='e'||!e.alive)continue;const d=Math.hypot(e.x-p.x,e.y-p.y);if(d>10)continue;const a=Math.atan2(e.y-p.y,e.x-p.x),df=Math.abs(angDiff(a,p.ang));if(df<bestA&&los(p.x,p.y,e.x,e.y)){bestA=df;aim=a}}
  p.tur=turnTo(p.tur,aim,11*dt);
  p.cd-=dt;
- if(inp.fire&&p.cd<=0){const n=p.triple>0?3:1;for(let i=0;i<n;i++)fire(p,p.tur+(i-(n-1)/2)*.2,p.bs,1);p.st.shots+=n;p.cd=p.rate/(p.turbo>0?1.5:1);p.recoil=1;sfxPlay('shot')}
+ const rs=p.turbo>0?1.5:1,loc=!(net&&net.live)||p.pi===me();
+ if(p.ammo<=0){p.rl+=dt*rs;if(p.rl>=RELOAD){p.ammo=MAG;p.rl=0;if(loc)_sfxPlay('reload')}}
+ else if(p.ammo<MAG&&!inp.fire){p.rl+=dt*rs;if(p.rl>=RELOAD/MAG){p.ammo++;p.rl=0;if(loc)_sfxPlay('click')}}
+ else if(inp.fire)p.rl=0;
+ if(inp.fire&&p.cd<=0&&p.ammo>0){const n=p.triple>0?3:1;for(let i=0;i<n;i++)fire(p,p.tur+(i-(n-1)/2)*.2,p.bs,1);p.st.shots+=n;p.ammo--;p.cd=p.rate;p.recoil=1;sfxPlay('shot');if(!p.ammo)p.rl=0}
  for(const k of picks){if(k.t>0&&(k.x-p.x)**2+(k.y-p.y)**2<(p.r+.35)**2){k.t=0;applyPick(p,k.k)}}
 }
 
@@ -491,7 +517,7 @@ function updBullets(dt){
     if(b.bn>0){[b.vx,b.vy]=bounceRay(b.x,b.y,b.vx,b.vy,px,py);b.x=px;b.y=py;b.bn--;b.bc++;b.life=Math.max(b.life,1.5);sparks(px,py,'#bff6ff',4);sfxPlay('bounce');continue}
     b.dead=1;sparks(b.x,b.y,'#fff6c0',4);sfxPlay('tink');break}
    for(const o of tanks){if(!o.alive)continue;
-    if(o.team===b.team){if(!b.bc||b.age<.35)continue;if(b.team==='p'&&o!==b.owner)continue}
+    if(o===b.owner)continue;if(o.team===b.team&&(b.team==='e'?!b.bc:b.age<.12))continue;
     if((o.x-b.x)**2+(o.y-b.y)**2<(o.r+.06)**2){b.dead=1;sparks(b.x,b.y,'#ffd27a',5);damage(o,b.dmg,b.owner,b);break}}
   }}
  for(let i=0;i<bullets.length;i++){const a=bullets[i];if(a.dead)continue;for(let j=i+1;j<bullets.length;j++){const c=bullets[j];if(c.dead||c.team===a.team)continue;if((a.x-c.x)**2+(a.y-c.y)**2<.05){a.dead=c.dead=1;sparks(a.x,a.y,'#fff',6);break}}}
@@ -510,13 +536,13 @@ function update(dt){
  distT-=dt;if(distT<=0){calcDist();distT=.3}
  for(const p of players){if(!p.alive){if(p.respawnT>0){p.respawnT-=dt;if(p.respawnT<=0)revive(p)}continue}updPlayer(p,dt)}
  if(phase==='fight'){
-  const alive=tanks.filter(t=>t.team==='e'&&t.alive).length,maxA=Math.min(7,3+Math.floor(level/2)+(mode===2?1:0));
+  const alive=tanks.filter(t=>t.team==='e'&&t.alive).length,maxA=Math.min(8,2+Math.ceil(level/2)+(mode===2?1:0));
   spawnT-=dt;
   if(spawnT<=0&&queue.length&&alive+spawning.length<maxA){
    const type=queue[0];let pt=null;
    if(type==='boss')pt=bossSpawn||spawnE[0];
    else{const free=spawnE.filter(s=>!spawning.some(q=>q.x===s.x&&q.y===s.y)&&!tanks.some(t=>t.alive&&Math.hypot(t.x-s.x,t.y-s.y)<1.1));if(free.length)pt=free[Math.random()*free.length|0]}
-   if(pt){queue.shift();spawning.push({x:pt.x,y:pt.y,type,t:type==='boss'?1.8:1.1});spawnT=1.5/diff;sfxPlay('spawn')}else spawnT=.3;
+   if(pt){queue.shift();spawning.push({x:pt.x,y:pt.y,type,t:type==='boss'?1.8:1.1});spawnT=2.1/diff;sfxPlay('spawn')}else spawnT=.3;
   }
  }
  for(const s of spawning){s.t-=dt;if(s.t<=0){const r=TYPES[s.type].r;if(!tanks.some(t=>t.alive&&Math.hypot(t.x-s.x,t.y-s.y)<r+t.r)){const e=mkEnemy(s.type,s.x,s.y);e.maxhp=e.hp;tanks.push(e);s.done=1}}}
@@ -539,7 +565,7 @@ function overText(){
  if(level>best){best=level;try{localStorage.setItem('kk_best',best)}catch(e){}}
  $('ovT').textContent='Game Over';
  $('ovS').textContent=`Level ${level} erreicht · ${sc} Punkte im Team · ${fmtTime(gameT)}`;
- const cols=[['Punkte',p=>p.score],['Abschüsse',p=>p.st.kills],['Treffer',p=>pct(p.st.hits,p.st.shots)],['Abpraller',p=>p.st.bKills+' / '+p.st.bHits],['Serie',p=>p.st.bestStreak],['Kisten',p=>p.st.crates],['Extras',p=>p.st.picks],['Tode',p=>p.st.deaths]];
+ const cols=[['Punkte',p=>p.score],['Abschüsse',p=>p.st.kills],['Treffer',p=>pct(p.st.hits,p.st.shots)],['Abpraller',p=>p.st.bKills+' / '+p.st.bHits],['Serie',p=>p.st.bestStreak],['Kisten',p=>p.st.crates],['Extras',p=>p.st.picks],['Teamtreffer',p=>p.st.ff||0],['Tode',p=>p.st.deaths]];
  $('ovTab').innerHTML=`<thead><tr><th></th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>`+players.map(p=>`<tr><td style="color:${p.col}">${esc(pname(p.pi))}</td>${cols.map(c=>`<td>${c[1](p)}</td>`).join('')}</tr>`).join('')+'</tbody>';
 }
 function finishGame(){
@@ -565,13 +591,14 @@ function layout(){
 function getInput(i){
  if(net&&net.live){if(i!==me())return remoteIn;i=0}
  const st=sticks[i],L=layout();let mx=0,my=0,f=!!fireBtn[i].id;
- if(st.id!==null){mx=(st.x-st.ox)/L.R;my=(st.y-st.oy)/L.R}
+ if(st.id!==null){let vx=(st.x-st.ox)/L.R,vy=(st.y-st.oy)/L.R;const m=Math.hypot(vx,vy),dz=.1;
+  if(m<dz){vx=vy=0}else{const g=.55+SET.sens*.17,o=Math.min(1,(m-dz)/(1-dz)*g)**(1.6-SET.sens*.09);vx=vx/m*o;vy=vy/m*o}mx=vx;my=vy}
  else{const k=(a,b,c,d)=>{mx=(keys.has(b)?1:0)-(keys.has(a)?1:0);my=(keys.has(d)?1:0)-(keys.has(c)?1:0)};
   if(i===0){k('KeyA','KeyD','KeyW','KeyS');if(padMode()===1&&!mx&&!my)k('ArrowLeft','ArrowRight','ArrowUp','ArrowDown')}
   else k('ArrowLeft','ArrowRight','ArrowUp','ArrowDown')}
  if(i===0&&(keys.has('Space')||keys.has('KeyF')||(padMode()===1&&keys.has('Enter'))))f=true;
  if(i===1&&(keys.has('Enter')||keys.has('KeyL')||keys.has('Numpad0')))f=true;
- return{mx,my,fire:f};
+ return{mx,my,fire:f,sens:SET.sens};
 }
 function hudHit(x,y){if(y>HUD)return null;if(x<54)return'pause';if(x>W-54)return'mute';return null}
 cv.addEventListener('pointerdown',e=>{
@@ -756,7 +783,9 @@ function render(){
  if(state!=='menu'){
   for(const p of players){
    if(p.alive){const[a,b]=S(p.x,p.y-p.r-.38);if(players.length>1)txt(pname(p.pi),a,b,Math.max(10,T*.27),p.col);
-    const w=T*.7,[hx,hy]=S(p.x-.35,p.y+p.r+.16);cx.fillStyle='#1a1a1a';cx.fillRect(hx-1,hy-1,w+2,T*.1+2);cx.fillStyle=p.col;cx.fillRect(hx,hy,w*p.hp/p.maxhp,T*.1);
+    const w=T*.7,[hx,hy]=S(p.x-.35,p.y+p.r+.16),bh=Math.max(4,T*.11);
+    if(p.ammo>0){const gw=(w-4)/MAG;for(let i=0;i<MAG;i++){cx.fillStyle='#1a1a1a';cx.fillRect(hx+i*(gw+2)-1,hy-1,gw+2,bh+2);if(i<p.ammo){cx.fillStyle='#ffe28a';cx.fillRect(hx+i*(gw+2),hy,gw,bh)}else if(i===p.ammo){cx.fillStyle='rgba(255,226,138,.45)';cx.fillRect(hx+i*(gw+2),hy,gw*Math.min(1,p.rl/(RELOAD/MAG)),bh)}}}
+    else{cx.fillStyle='#1a1a1a';cx.fillRect(hx-1,hy-1,w+2,bh+2);cx.fillStyle='#ff7a5a';cx.fillRect(hx,hy,w*Math.min(1,p.rl/RELOAD),bh)}
     let dx=hx;for(const[k,on]of[['shield',p.shield>0],['triple',p.triple>0],['turbo',p.turbo>0]])if(on){cx.fillStyle=PICK[k].c;cx.beginPath();cx.arc(dx+4,hy+T*.1+7,4,0,TAU);cx.fill();dx+=11}}
    else if(p.respawnT>0){const s=spawnP[p.pi],[a,b]=S(s.x,s.y);cx.globalAlpha=.6;cx.strokeStyle=p.col;cx.lineWidth=3;cx.beginPath();cx.arc(a,b,T*.4,0,TAU);cx.stroke();cx.globalAlpha=1;txt(Math.ceil(p.respawnT),a,b,T*.42,p.col)}
   }
@@ -769,7 +798,11 @@ function render(){
  if(state==='menu')return;
  // Banner
  if(phase==='intro'&&state==='play'){const a=Math.min(1,phaseT*2);cx.globalAlpha=a;const big=Math.min(56,W*.08);
-  txt('LEVEL '+level,W/2,OY+ROWS*T*.42,big,'#ffe7a8');txt(MAPS[mapIdx].boss?'Boss: der Koloss rollt an':MAPS[mapIdx].name,W/2,OY+ROWS*T*.42+big*.85,big*.42,MAPS[mapIdx].boss?'#ff8a7a':'#f3ead2');cx.globalAlpha=1}
+  const y0=OY+ROWS*T*.3,pw=Math.min(W*.8,560);cx.fillStyle='rgba(20,24,14,.62)';rr(cx,W/2-pw/2,y0-big*.8,pw,big*4.3,18);cx.fill();txt('LEVEL '+level,W/2,y0,big,'#ffe7a8');txt(MAPS[mapIdx].boss?'Boss: der Koloss rollt an':MAPS[mapIdx].name,W/2,y0+big*.85,big*.42,MAPS[mapIdx].boss?'#ff8a7a':'#f3ead2');
+  const tot=waveInfo.reduce((a,x)=>a+x[1],0);txt(tot+' Gegner',W/2,y0+big*1.55,big*.5,'#ffffff');
+  const cw=Math.min(96,W/(waveInfo.length+1)),x0=W/2-cw*(waveInfo.length-1)/2,iy=y0+big*2.45;
+  waveInfo.forEach(([k,n],i)=>{const o=demoTank(k),sc=Math.min(T,40)*(k==='boss'?.6:1);cx.save();cx.setTransform(DPR*sc,0,0,DPR*sc,DPR*(x0+i*cw),DPR*iy);drawTank(cx,o,0);cx.restore();txt('×'+n,x0+i*cw,iy+sc*.85,Math.max(13,big*.34),TYPES[k].col)});
+  cx.globalAlpha=1}
  if(phase==='clear'){const big=Math.min(56,W*.08);txt('Geschafft!',W/2,OY+ROWS*T*.42,big,'#9ff08a');txt('+250 Bonus',W/2,OY+ROWS*T*.42+big*.85,big*.4,'#f3ead2')}
  // HUD
  cx.fillStyle='rgba(0,0,0,.28)';cx.fillRect(0,0,W,HUD);
@@ -790,10 +823,14 @@ function render(){
    cx.globalAlpha=act?.55:.3;cx.fillStyle='#000';cx.beginPath();cx.arc(ox,oy,L.R,0,TAU);cx.fill();cx.strokeStyle='#fff';cx.lineWidth=2;cx.stroke();
    let kx=ox,ky=oy;if(act){const dx=s.x-ox,dy=s.y-oy,dd=Math.hypot(dx,dy),lim=L.R;kx=ox+(dd>lim?dx/dd*lim:dx);ky=oy+(dd>lim?dy/dd*lim:dy)}
    cx.globalAlpha=act?.85:.45;cx.fillStyle=pc;cx.beginPath();cx.arc(kx,ky,L.R*.45,0,TAU);cx.fill();cx.strokeStyle='#fff';cx.stroke();
-   const f=L.f[i],pr=!!fireBtn[i].id;cx.globalAlpha=pr?.85:.38;cx.fillStyle=pr?'#ff5a46':'#d8463b';cx.beginPath();cx.arc(f.x,f.y,L.FR*(pr?.94:1),0,TAU);cx.fill();cx.strokeStyle='#fff';cx.lineWidth=2.5;cx.stroke();
+   const f=L.f[i],pr=!!fireBtn[i].id,pp=players[net&&net.live?me():i];
+   if(pp&&pp.alive&&pp.ammo!==undefined){cx.globalAlpha=.9;cx.lineWidth=5;cx.strokeStyle='rgba(0,0,0,.4)';cx.beginPath();cx.arc(f.x,f.y,L.FR+7,0,TAU);cx.stroke();
+    const prog=pp.ammo>=MAG?1:pp.ammo<=0?pp.rl/RELOAD:(pp.ammo+pp.rl/(RELOAD/MAG))/MAG;cx.strokeStyle=pp.ammo>0?'#ffe28a':'#ff7a5a';cx.beginPath();cx.arc(f.x,f.y,L.FR+7,-PI/2,-PI/2+TAU*Math.min(1,prog));cx.stroke();
+    for(let k=0;k<MAG;k++){cx.fillStyle=k<pp.ammo?'#ffe28a':'rgba(255,255,255,.25)';cx.beginPath();cx.arc(f.x-14+k*14,f.y-L.FR-18,4.5,0,TAU);cx.fill()}}cx.globalAlpha=pr?.85:.38;cx.fillStyle=pr?'#ff5a46':'#d8463b';cx.beginPath();cx.arc(f.x,f.y,L.FR*(pr?.94:1),0,TAU);cx.fill();cx.strokeStyle='#fff';cx.lineWidth=2.5;cx.stroke();
    cx.beginPath();cx.arc(f.x,f.y,L.FR*.38,0,TAU);cx.moveTo(f.x-L.FR*.62,f.y);cx.lineTo(f.x+L.FR*.62,f.y);cx.moveTo(f.x,f.y-L.FR*.62);cx.lineTo(f.x,f.y+L.FR*.62);cx.stroke();cx.globalAlpha=1}
  }
 }
+const demoCache={};function demoTank(k){if(!demoCache[k]){const o=mkEnemy(k,0,0);o.ang=o.tur=-PI/2;demoCache[k]=o}return demoCache[k]}
 function drawHeart(x,y){cx.fillStyle='#ff5a7a';cx.beginPath();cx.moveTo(x,y+7);cx.bezierCurveTo(x-11,y-1,x-5,y-10,x,y-4);cx.bezierCurveTo(x+5,y-10,x+11,y-1,x,y+7);cx.fill()}
 
 /* ---------- Menü-Demo ---------- */
@@ -811,7 +848,7 @@ function buildFoes(){
 }
 
 /* ---------- Overlays ---------- */
-function ov(id){['menu','pause','over','online','stats'].forEach(k=>$(k).classList.toggle('hide',k!==id))}
+function ov(id){['menu','pause','over','online','stats','settings'].forEach(k=>$(k).classList.toggle('hide',k!==id))}
 function pause(){if(state!=='play')return;if(isGuest()){send({c:'pause'});return}state='paused';ov('pause');stopMusic()}
 function resume(){if(state!=='paused')return;if(isGuest()){send({c:'resume'});return}if(net&&net.live&&!net.peer)return;state='play';ov(null);startMusic()}
 function toMenu(){if((state==='play'||state==='paused')&&gameT>30&&!recorded)finishGame();leave();state='menu';setupDemo();ov('menu');stopMusic();showBest()}
@@ -825,7 +862,11 @@ $('bJoin').onclick=()=>{initAudio();const c=$('code').value.trim().toUpperCase()
 $('code').addEventListener('keydown',e=>{if(e.key==='Enter')$('bJoin').click()});
 $('bBack').onclick=()=>{leave();ov('menu')};
 $('bShare').onclick=shareCode;
-let statsFrom='menu';
+let statsFrom='menu',setFrom='menu';
+function showSet(from){setFrom=from;$('sens').value=SET.sens;$('sensV').textContent=SET.sens;ov('settings')}
+$('bSet').onclick=()=>showSet('menu');$('bPSet').onclick=()=>showSet('pause');
+$('sens').oninput=e=>{SET.sens=+e.target.value;$('sensV').textContent=SET.sens;try{localStorage.setItem('kk_set',JSON.stringify(SET))}catch(x){}};
+$('setBack').onclick=()=>ov(state==='paused'&&setFrom==='pause'?'pause':'menu');
 $('bStats').onclick=()=>{statsFrom='menu';showStats()};
 $('bOvStats').onclick=()=>{statsFrom='over';showStats()};
 $('stBack').onclick=()=>ov(statsFrom);
@@ -892,6 +933,8 @@ function _sfxPlay(k){
   case'hit':tone(900,t,.06,'triangle',.18,D,500);break;
   case'phit':tone(220,t,.18,'square',.15,D,90);noise(t,.12,.2,D,'lowpass',900);break;
   case'tink':tone(1500,t,.04,'square',.03,D);break;
+  case'reload':tone(500,t,.06,'square',.06,D,900);tone(900,t+.07,.06,'square',.06,D,1300);break;
+  case'click':tone(1200,t,.03,'square',.03,D);break;
   case'bounce':tone(1800,t,.07,'triangle',.07,D,2600);break;
   case'wood':noise(t,.06,.2,D,'bandpass',700,2);break;
   case'crate':noise(t,.22,.35,D,'bandpass',500,1);tone(140,t,.14,'triangle',.2,D,60);break;
@@ -921,7 +964,7 @@ function setNames(){
 function recordGame(kind,mine,mate,mateName){
  const s=mine.st,rec=[],first=ST.games===0;
  ST.games++;ST.time+=Math.round(gameT);ST.score+=mine.score;ST.levels+=Math.max(0,level-1);
- for(const k of['kills','shots','hits','bKills','bHits','self','crates','deaths','boss','dmg'])ST[k]+=s[k]||0;
+ for(const k of['kills','shots','hits','bKills','bHits','self','crates','deaths','boss','dmg','ff'])ST[k]=(ST[k]||0)+(s[k]||0);
  for(const k in s.by)ST.by[k]=(ST.by[k]||0)+s.by[k];
  for(const k in s.pk)ST.picks[k]=(ST.picks[k]||0)+s.pk[k];
  const acc=s.shots?s.hits/s.shots:0,B=ST.best;
@@ -958,7 +1001,7 @@ function showStats(){
   <div><h3>Duell der Brüder</h3>${duel}<h3>Lieblings-Extras</h3>${picks}</div>
   <div><h3>Verlauf</h3>${hist}</div>
   <div><h3>Letzte Spiele</h3><table class="tab"><tbody>${last}</tbody></table>
-   <p class="note">Solo ${S.modes.solo||0} · Ein Handy ${S.modes.local||0} · Online ${S.modes.online||0} · Eigentreffer ${S.self}</p></div>
+   <p class="note">Solo ${S.modes.solo||0} · Ein Handy ${S.modes.local||0} · Online ${S.modes.online||0} · Eigentreffer ${S.self} · Teamtreffer ${S.ff||0}</p></div>
  </div>`;
  ov('stats');
 }
@@ -1034,7 +1077,7 @@ function peerOn(){netBanner('');
 }
 function onPeer(m){
  if(net.role==='host'){
-  if(m.i){const c=v=>Math.max(-1.3,Math.min(1.3,+v||0));remoteIn={mx:c(m.i[0]),my:c(m.i[1]),fire:!!m.i[2]}}
+  if(m.i){const c=v=>Math.max(-1.3,Math.min(1.3,+v||0));remoteIn={mx:c(m.i[0]),my:c(m.i[1]),fire:!!m.i[2],sens:Math.max(1,Math.min(10,+m.i[3]||5))}}
   if(m.c==='name'){pnames[1]=String(m.n||'').slice(0,12)||'Blau'}if(m.c==='pause')pause();if(m.c==='resume')resume();if(m.c==='again'&&state==='over')newGame(2);
  }else if(m.s)gotSnap(m.s);
 }
@@ -1044,7 +1087,7 @@ function sendSnap(){
   left:queue.length+spawning.length+live.filter(o=>o.team==='e').length,
   m:tiles.map((r,y)=>r.map((t,x)=>t===5?(thp[y][x]>=3?5:thp[y][x]===2?6:7):t).join('')).join(''),
   tk:live.map(t=>[t.id,t.team==='p'?-1-t.pi:TKEYS.indexOf(t.type),t.x,t.y,t.ang,t.tur,t.hp,t.maxhp,t.shield,t.flash,t.recoil,t.tread]),
-  pl:players.map(p=>[p.score,p.alive?1:0,p.respawnT,p.hp,p.shield>0?1:0,p.triple>0?1:0,p.turbo>0?1:0]),
+  pl:players.map(p=>[p.score,p.alive?1:0,p.respawnT,p.hp,p.shield>0?1:0,p.triple>0?1:0,p.turbo>0?1:0,p.ammo,p.rl]),wv:phase==='intro'?waveInfo:0,
   bl:bullets.map(b=>[b.id,b.x,b.y,b.team==='e'?1:0,b.big?1:0,b.vx,b.vy,b.bc]),gs:players.map(p=>p.st),gt:gameT,nm:pnames,
   pk:picks.map(k=>[k.x,k.y,PKEYS.indexOf(k.k),k.t]),
   sp:spawning.map(q=>[q.x,q.y,q.type==='boss'?1:0]),
@@ -1062,9 +1105,9 @@ function gotSnap(s){
  snaps.push(s);while(snaps.length>40)snaps.shift();
  for(const e of s.ev||[])FXN[e[0]]&&FXN[e[0]](...e.slice(1));
  if(s.mi!==mapIdx||!tiles.length)loadMap(s.mi);
- setTiles(s.m);level=s.lv;phase=s.ph;phaseT=s.pt;teamLives=s.tl;gLeft=s.left;
+ if(s.wv)waveInfo=s.wv;setTiles(s.m);level=s.lv;phase=s.ph;phaseT=s.pt;teamLives=s.tl;gLeft=s.left;
  shake=Math.max(shake,s.sh);flashT=Math.max(flashT,s.fl);
- s.pl.forEach((a,i)=>{const p=players[i];if(p){p.score=a[0];p.alive=!!a[1];p.respawnT=a[2];p.hp=a[3];p.shield=a[4];p.triple=a[5];p.turbo=a[6];if(s.gs&&s.gs[i])p.st=s.gs[i]}});
+ s.pl.forEach((a,i)=>{const p=players[i];if(p){p.score=a[0];p.alive=!!a[1];p.respawnT=a[2];p.hp=a[3];p.shield=a[4];p.triple=a[5];p.turbo=a[6];if(i===me()&&p.ammo!==undefined&&a[7]>p.ammo)_sfxPlay(a[7]===MAG&&p.ammo===0?'reload':'click');p.ammo=a[7];p.rl=a[8];if(s.gs&&s.gs[i])p.st=s.gs[i]}});
  if(s.nm){pnames[0]=s.nm[0]||'';if(!pnames[1])pnames[1]=s.nm[1]||''}if(s.gt!==undefined)gameT=s.gt;
  picks=s.pk.map(a=>({x:a[0],y:a[1],k:PKEYS[a[2]],t:a[3]}));
  spawning=s.sp.map(a=>({x:a[0],y:a[1],type:a[2]?'boss':'tank'}));
@@ -1079,7 +1122,7 @@ function guestTick(dt){
  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.92;p.vy*=.92;p.life-=dt}
  parts=parts.filter(p=>p.life>0);
  const now=performance.now();
- if(state==='play'&&now-lastInT>33){const i=getInput(1),a=JSON.stringify([i.mx,i.my,i.fire?1:0],r2);if(a!==lastIn||now-lastInT>150){send({i:JSON.parse(a)});lastIn=a;lastInT=now}}
+ if(state==='play'&&now-lastInT>33){const i=getInput(1),a=JSON.stringify([i.mx,i.my,i.fire?1:0,SET.sens],r2);if(a!==lastIn||now-lastInT>150){send({i:JSON.parse(a)});lastIn=a;lastInT=now}}
  if(!snaps.length)return;
  const rt=now-clockOff-110;let a=snaps[0],b=null;
  for(let i=snaps.length-1;i>=0;i--)if(snaps[i].ts<=rt){a=snaps[i];b=snaps[i+1]||null;break}
