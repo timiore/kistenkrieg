@@ -217,11 +217,11 @@ const MAPS=[
 "E.......E.......E",
 "..B.....#.....B..",
 "..B..BBB#BBB..B..",
-".................",
+"....#..B.B..#....",
 "WWW.WWWWWWWWW.WWW",
 "WWW.WWWW.WWWW.WWW",
-".................",
-"..GG..B...B..GG..",
+"....B.#B.B#.B....",
+"..GG..B.#.B..GG..",
 "..GG..B.#.B..GG..",
 ".1......#......2."]},
 {name:'Irrgarten',m:[
@@ -293,12 +293,12 @@ const MAPS=[
 ];
 
 const TYPES={
- scout:{name:'Flitzer',col:'#f2c230',r:.32,hp:1,speed:2.3,rate:2.1,bs:5.4,score:100,drop:.1},
- tank:{name:'Panzer',col:'#d8463b',r:.38,hp:2,speed:1.65,rate:1.9,bs:5.4,score:150,drop:.12},
- heavy:{name:'Brocken',col:'#7d55b8',r:.44,hp:5,speed:1,rate:2.4,bs:5,score:300,drop:.3},
- rocket:{name:'Rakete',col:'#ff8a2a',r:.38,hp:2,speed:1.5,rate:3,bs:9.5,score:250,drop:.15},
- split:{name:'Splitter',col:'#26b8a2',r:.4,hp:3,speed:1.45,rate:2.6,bs:4.6,score:250,drop:.18},
- boss:{name:'Koloss',col:'#4a4f5c',r:.85,hp:40,speed:.85,rate:1.6,bs:4.6,score:3000,drop:0}
+ scout:{name:'Flitzer',col:'#f2c230',r:.32,hp:1,speed:2.3,rate:2.1,bs:4.3,score:100,drop:.1},
+ tank:{name:'Panzer',col:'#d8463b',r:.38,hp:1,speed:1.65,rate:1.9,bs:4.3,score:150,drop:.12},
+ heavy:{name:'Brocken',col:'#7d55b8',r:.44,hp:5,speed:1,rate:2.4,bs:4,score:300,drop:.3},
+ rocket:{name:'Rakete',col:'#ff8a2a',r:.38,hp:1,speed:1.5,rate:3,bs:7.6,score:250,drop:.15},
+ split:{name:'Splitter',col:'#26b8a2',r:.4,hp:1,speed:1.45,rate:2.6,bs:3.7,score:250,drop:.18},
+ boss:{name:'Koloss',col:'#4a4f5c',r:.85,hp:40,speed:.85,rate:1.6,bs:3.7,score:3000,drop:0}
 };
 const PCOL=['#63d65a','#4aa8ff'];
 const MAG=3,RELOAD=2.2;
@@ -332,16 +332,26 @@ let waveInfo=[],idc=1,gameT=0,recorded=false,pnames=['',''],state='menu',mode=1,
 let tanks=[],bullets=[],parts=[],picks=[],spawning=[],queue=[],players=[],dist=null,distT=0,spawnT=0,shake=0,flashT=0,time=0;
 let best=0;try{best=+localStorage.getItem('kk_best')||0}catch(e){}
 
-function mkPlayer(i){const c=PCOL[i];return{id:idc++,pi:i,team:'p',type:'player',col:c,dark:shade(c,-.3),light:shade(c,.35),r:.38,maxhp:1,hp:1,speed:2.15,rate:.14,bs:7.2,ammo:3,rl:0,score:0,kills:0,st:newSt(),alive:false,respawnT:0,shield:0,triple:0,turbo:0,cd:0,ang:-PI/2,tur:-PI/2,tread:0,flash:0,recoil:0,dustT:0,x:0,y:0}}
+function mkPlayer(i){const c=PCOL[i];return{id:idc++,pi:i,team:'p',type:'player',col:c,dark:shade(c,-.3),light:shade(c,.35),r:.38,maxhp:1,hp:1,speed:2.15,rate:.14,bs:5.8,ammo:3,rl:0,score:0,kills:0,st:newSt(),alive:false,respawnT:0,shield:0,triple:0,turbo:0,cd:0,ang:-PI/2,tur:-PI/2,tread:0,flash:0,recoil:0,dustT:0,x:0,y:0}}
 function revive(p){const s=spawnP[p.pi];Object.assign(p,{alive:true,hp:p.maxhp,ammo:3,rl:0,aimHold:undefined,x:s.x,y:s.y,ang:-PI/2,tur:-PI/2,shield:2.5,respawnT:0,cd:.3,flash:0});if(!tanks.includes(p))tanks.push(p);burst(s.x,s.y,p.col,14)}
 function mkEnemy(type,x,y){const b=TYPES[type],c=b.col,sp=1+(diff-1)*.45;
- return{id:idc++,team:'e',type,col:c,dark:shade(c,-.32),light:shade(c,.3),r:b.r,hp:b.hp+(type==='boss'?Math.round((diff-1)*20)+(mode===2?14:0):type==='scout'?0:Math.floor((level-1)/5)),maxhp:0,speed:b.speed*sp*(SET.espd||.4),rate:b.rate/sp,bs:b.bs*(1+(diff-1)*.2),x,y,ang:PI/2,tur:PI/2,cd:rnd(.8,1.8),alive:true,tread:0,flash:0,recoil:0,goal:null,prev:null,stuck:0,wander:0,blockCrate:null,turn:type==='boss'?2:3.2,crush:type==='boss',phaseT:2,pat:0,strafe:1,wanderT:0,wanderA:0,burst:0,burstT:0,spin:0}}
+ return{id:idc++,team:'e',type,col:c,dark:shade(c,-.32),light:shade(c,.3),r:b.r,hp:b.hp+(type==='boss'?Math.round((diff-1)*20)+(mode===2?14:0):type==='heavy'?Math.floor((level-1)/4):0),maxhp:0,speed:b.speed*sp*(SET.espd||.4),rate:b.rate/sp,bs:b.bs*(1+(diff-1)*.2),x,y,ang:PI/2,tur:PI/2,cd:rnd(.8,1.8),alive:true,tread:0,flash:0,recoil:0,goal:null,prev:null,stuck:0,wander:0,blockCrate:null,turn:type==='boss'?2:3.2,crush:type==='boss',phaseT:2,pat:0,strafe:1,wanderT:0,wanderA:0,burst:0,burstT:0,spin:0}}
 
 const WAVEW={scout:[5,3,2,1],tank:[5,5,4,3],heavy:[0,2,3,4],rocket:[0,1,3,3],split:[0,0,2,4]};
+function enemySpots(n){
+ const far=(x,y)=>spawnP.every(p=>!p||Math.hypot(p.x-x,p.y-y)>5.5)&&(!bossSpawn||Math.hypot(bossSpawn.x-x,bossSpawn.y-y)>1.6);
+ let c=[];for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){const t=tiles[y][x];if((t===0||t===4)&&far(x+.5,y+.5))c.push({x:x+.5,y:y+.5,w:y+Math.random()*3})}
+ c.sort((a,b)=>a.w-b.w);
+ const out=spawnE.slice().sort(()=>Math.random()-.5);
+ for(const p of c){if(out.length>=n)break;if(out.every(o=>Math.hypot(o.x-p.x,o.y-p.y)>1.6))out.push(p)}
+ for(const p of c){if(out.length>=n)break;if(!out.includes(p))out.push(p)}
+ while(out.length<n)out.push(spawnE[out.length%spawnE.length]);
+ return out.slice(0,n);
+}
 function makeWave(n){
  const boss=MAPS[(n-1)%MAPS.length].boss,tier=n<3?0:n<5?1:n<8?2:3,pool=[];
  for(const k in WAVEW)for(let i=0;i<WAVEW[k][tier];i++)pool.push(k);
- let cnt=boss?3+Math.floor(n/2):Math.min(30,5+2*n);if(mode===2)cnt=Math.round(cnt*1.35);
+ let cnt=boss?2+Math.floor(n/3):Math.min(12,3+n);if(mode===2)cnt=Math.round(cnt*1.3);
  const q=[];for(let i=0;i<cnt;i++)q.push(pool[Math.random()*pool.length|0]);
  if(boss)q.unshift('boss');
  waveInfo=['scout','tank','heavy','rocket','split','boss'].map(k=>[k,q.filter(x=>x===k).length]).filter(x=>x[1]);
@@ -359,7 +369,7 @@ function startLevel(){
  diff=1+(level-1)*.08+Math.floor((level-1)/MAPS.length)*.15;
  tanks=[];bullets=[];parts=[];picks=[];spawning=[];
  players.forEach(revive);
- queue=makeWave(level);phase='intro';phaseT=3.4;spawnT=.4;distT=0;overT=0;
+ queue=makeWave(level);{const pts=enemySpots(queue.length);queue.forEach((type,k)=>{const pt=type==='boss'?(bossSpawn||spawnE[0]):pts[k];const e=mkEnemy(type,pt.x,pt.y);e.maxhp=e.hp;e.cd+=k*.15;tanks.push(e)});queue.length=0}phase='intro';phaseT=3.4;spawnT=.4;distT=0;overT=0;
  setBossMusic(!!MAPS[mapIdx].boss);
 }
 
@@ -556,23 +566,20 @@ function update(dt){
  parts=parts.filter(p=>p.life>0);
  if(state!=='play')return;
  phaseT-=dt;gameT+=dt;
- if(phase==='intro'&&phaseT<=0)phase='fight';
+ if(phase==='intro'&&phaseT<=0){phase='fight';for(const p of players)if(p.alive)p.shield=Math.max(p.shield,2)}
  if(phase==='clear'&&phaseT<=0){level++;startLevel();return}
  distT-=dt;if(distT<=0){calcDist();distT=.3}
  for(const p of players){if(!p.alive){if(p.respawnT>0){p.respawnT-=dt;if(p.respawnT<=0)revive(p)}continue}updPlayer(p,dt)}
  if(phase==='fight'){
-  const alive=tanks.filter(t=>t.team==='e'&&t.alive).length,maxA=Math.min(8,2+Math.ceil(level/2)+(mode===2?1:0));
-  spawnT-=dt;
-  if(spawnT<=0&&queue.length&&alive+spawning.length<maxA){
-   const type=queue[0];let pt=null;
-   if(type==='boss')pt=bossSpawn||spawnE[0];
-   else{const free=spawnE.filter(s=>!spawning.some(q=>q.x===s.x&&q.y===s.y)&&!tanks.some(t=>t.alive&&Math.hypot(t.x-s.x,t.y-s.y)<1.1));if(free.length)pt=free[Math.random()*free.length|0]}
-   if(pt){queue.shift();spawning.push({x:pt.x,y:pt.y,type,t:type==='boss'?1.8:1.1});spawnT=2.1/diff;sfxPlay('spawn')}else spawnT=.3;
+  if(queue.length){
+   const pts=enemySpots(queue.length);
+   queue.forEach((type,k)=>{const pt=type==='boss'?(bossSpawn||spawnE[0]):pts[k];spawning.push({x:pt.x,y:pt.y,type,t:(type==='boss'?1.4:.7)+k*.12})});
+   queue.length=0;sfxPlay('spawn');
   }
  }
  for(const s of spawning){s.t-=dt;if(s.t<=0){const r=TYPES[s.type].r;if(!tanks.some(t=>t.alive&&Math.hypot(t.x-s.x,t.y-s.y)<r+t.r)){const e=mkEnemy(s.type,s.x,s.y);e.maxhp=e.hp;tanks.push(e);s.done=1}}}
  spawning=spawning.filter(s=>!s.done);
- for(const e of tanks)if(e.team==='e'&&e.alive)(e.type==='boss'?updBoss:updEnemy)(e,dt);
+ if(phase!=='intro')for(const e of tanks)if(e.team==='e'&&e.alive)(e.type==='boss'?updBoss:updEnemy)(e,dt);
  for(const t of tanks){t.flash=Math.max(0,t.flash-dt);t.recoil=Math.max(0,t.recoil-dt*5)}
  tanks=tanks.filter(t=>t.alive||t.team==='p');
  updBullets(dt);
